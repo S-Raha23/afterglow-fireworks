@@ -11,10 +11,11 @@ const root = resolve(import.meta.dirname, '../..')
 export async function openLab(extra = {}) {
   const out = join(root, 'work/lab/' + process.pid)
   await mkdir(out, { recursive: true })
-  await build({ entryPoints: { harness: join(root, 'tools/lab/harness.ts'), worker: join(root, 'engine/browser/worker.ts'), ...extra }, bundle: true, format: 'esm', outdir: out, logLevel: 'error' })
+  await build({ entryPoints: { harness: join(root, 'tools/lab/harness.ts'), worker: join(root, 'engine/browser/worker.ts'), helper: join(root, 'engine/browser/helper.ts'), ...extra }, bundle: true, format: 'esm', outdir: out, logLevel: 'error' })
   const server = createServer(async (q, r) => {
-    const p = decodeURIComponent(q.url.split('?')[0])
+    let p = decodeURIComponent(q.url.split('?')[0])
     if (p === '/') return r.setHeader('content-type', 'text/html').end('<script type=module src=/harness.js></script>')
+    if (p === '/helper.ts') p = '/helper.js'
     const f = p.startsWith('/f/') ? join(root, p.slice(3)) : join(out, p)
     try { const s = await stat(f); r.setHeader('content-length', s.size); r.setHeader('content-type', f.endsWith('.js') ? 'text/javascript' : 'application/octet-stream'); createReadStream(f).pipe(r) } catch { r.statusCode = 404; r.end() }
   })
@@ -34,7 +35,7 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
   const n = a.slice(0, -1).map(Number)
   const dest = a.at(-1)
   if (cmd === 'run') {
-    const r = await page.evaluate(([u, w, s]) => window.lab.run(u, w ? { maxWidth: w, maxSeconds: s || 45 } : {}), [url, n[0], n[1]])
+    const r = await page.evaluate(([u, w, s, ph]) => window.lab.run(u, w ? { maxWidth: w, maxSeconds: s || 45, phone: ph } : {}), [url, n[0], n[1], !!process.env.HW])
     if (r.photo) { await writeFile(dest, Buffer.from(r.photo, 'base64')); delete r.photo }
     console.log(JSON.stringify(r).replaceAll('},{', '},\n {'))
   } else await writeFile(dest, Buffer.from(await page.evaluate(([c, u, n]) => window.lab[c](u, ...n), [cmd, url, n]), 'base64'))

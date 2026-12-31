@@ -20,7 +20,7 @@ export default function MineControls({ sky, onAnother }: { sky: Sky; onAnother: 
         const shown = n - api.removed.size
         return (<>
           <p className="made" data-testid="made">Made from {shown} real moment{shown === 1 ? '' : 's'} in one video.
-            {sky.cutShort && ' We used the first 45 seconds.'}{sky.soft && ' The camera moved a little, so some edges may look soft.'}</p>
+            {sky.part ? ` We used the best ${sky.part} seconds${sky.cutShort ? ' of the first 45' : ''}.` : sky.cutShort && ' We used the first 45 seconds.'}{sky.soft && ' The camera moved a little, so some edges may look soft.'}</p>
           {sky.distance && <p className="fact" data-testid="distance">You were about {sky.distance.metres} metres away. <small>Light came first. The boom took {sky.distance.delay.toFixed(1)} seconds.</small></p>}
           {spread && <p className="made">Rearranged. These fireworks really happened, but not in these spots.</p>}
           <div className="row">

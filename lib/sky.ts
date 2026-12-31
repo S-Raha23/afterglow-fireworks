@@ -23,6 +23,8 @@ export interface Sky {
   wish: { text: string; at: number } | null
   soft: boolean
   cutShort: boolean
+  /** seconds of the steadiest part, when only that part was used */
+  part: number | null
 }
 type Done = Extract<FromWorker, { type: 'done' }>
 
@@ -104,7 +106,7 @@ export function skyFromEngine(m: Done, sound: { pcm?: Float32Array; sampleRate?:
     width: W, height: H, seconds: m.seconds, background: rgbToCanvas(m.background, m.width, m.height, left, top, W, H), single, fireworks,
     found: m.bursts.map((b) => b.start), steadied: m.shake > 0.008,
     distance: m.sound?.reliable ? { delay: m.sound.delay, metres: m.sound.metres } : null,
-    soundRate: SOUND_RATE, wish: null, soft: m.warning === 'ghosting', cutShort: m.cutShort,
+    soundRate: SOUND_RATE, wish: null, soft: m.warning === 'ghosting', cutShort: m.cutShort, part: m.part,
   }
 }
 
@@ -200,7 +202,7 @@ export async function unpackSky(bytes: Uint8Array): Promise<Sky> {
   const [background, single, ...rest] = await Promise.all([pic(h.background), h.single == null ? null : pic(h.single), ...h.fireworks.flatMap((f) => [pic(f.still), pic(f.strip)])])
   const probe = canvas(24, 24), g = probe.getContext('2d', { willReadFrequently: true })!
   return {
-    width: h.width, height: h.height, seconds: h.seconds, background: background!, single, found: h.found, steadied: h.steadied, distance: h.distance, soundRate: h.soundRate, wish: h.wish, soft: false, cutShort: false,
+    width: h.width, height: h.height, seconds: h.seconds, background: background!, single, found: h.found, steadied: h.steadied, distance: h.distance, soundRate: h.soundRate, wish: h.wish, soft: false, cutShort: false, part: null,
     fireworks: h.fireworks.map((f, i) => {
       const still = rest[i * 2]!, strip = rest[i * 2 + 1]!
       g.drawImage(still, 0, 0, 24, 24)

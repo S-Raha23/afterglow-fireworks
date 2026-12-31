@@ -28,5 +28,10 @@ export function selectBursts(bursts: Burst[], aspect: number, max = 12, want = 7
     }
     if (picked.length >= Math.min(want, bursts.length)) break
   }
+  // Every firework went off in the same place: still show a few, as long as each has its own middle to touch.
+  for (const b of order) {
+    if (picked.length >= 5) break
+    if (!picked.includes(b) && b.score >= 0.1 && picked.every((p) => Math.hypot(p.x - b.x, (p.y - b.y) / aspect) > 0.09)) picked.push(b)
+  }
   return picked.sort((a, b) => a.start - b.start)
 }

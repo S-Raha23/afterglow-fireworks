@@ -35,21 +35,23 @@ async function trim(url: string, start: number, end: number, width: number, bitr
   return b64(new Blob([output.target.buffer!], { type: 'video/webm' }))
 }
 
-async function run(url: string, options: { maxWidth?: number; maxSeconds?: number } = {}) {
+async function run(url: string, options: { maxWidth?: number; maxSeconds?: number; phone?: boolean } = {}) {
   const file = await get(url)
   const t0 = performance.now()
   const s = await readSound(file)
+  const marks: Record<string, number> = {}
   return new Promise((done) => {
     const w = new Worker('/worker.js', { type: 'module' })
     w.onerror = (e) => done({ error: e.message })
     w.onmessage = async (e: MessageEvent<FromWorker>) => {
       const m = e.data
+      if (m.type === 'progress' && !(m.stage in marks)) marks[m.stage] = Math.round(performance.now() - t0)
       if (m.type === 'problem') return done(m)
       if (m.type !== 'done') return
       const c = new OffscreenCanvas(m.width, m.height)
       c.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(m.photo), m.width, m.height), 0, 0)
       const photo = await b64(await c.convertToBlob({ type: 'image/png' }))
-      done({ ms: Math.round(performance.now() - t0), size: [m.width, m.height], all: m.bursts.length, picked: m.sprites.map((p) => ({ id: p.burst.id, t: +p.burst.start.toFixed(2), e: +p.burst.end.toFixed(2), x: +p.burst.x.toFixed(3), y: +p.burst.y.toFixed(3), r: +p.burst.r.toFixed(3), s: +p.burst.score.toFixed(2) })), sound: m.sound, shake: m.shake, warning: m.warning, photo })
+      done({ marks, ms: Math.round(performance.now() - t0), size: [m.width, m.height], all: m.bursts.length, picked: m.sprites.map((p) => ({ id: p.burst.id, t: +p.burst.start.toFixed(2), e: +p.burst.end.toFixed(2), x: +p.burst.x.toFixed(3), y: +p.burst.y.toFixed(3), r: +p.burst.r.toFixed(3), s: +p.burst.score.toFixed(2) })), sound: m.sound, shake: m.shake, warning: m.warning, photo })
     }
     w.postMessage({ type: 'start', file, ...s, ...options })
   })

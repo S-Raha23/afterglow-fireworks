@@ -97,3 +97,14 @@ test('fits every width without sideways scrolling', async ({ page }) => {
     expect(box.y + box.height).toBeLessThanOrEqual(h)
   }
 })
+
+test('a video that the phone stored sideways comes out upright', async ({ page }) => {
+  await openSample(page)
+  await makeFrom(page, 'fixtures/sideways.mp4')
+  const shape = await page.getByTestId('sky').getAttribute('aria-label')
+  expect(shape).toMatch(/^One photo with \d+ fireworks from one video$/)
+  await page.getByRole('button', { name: 'Save' }).click()
+  const [photo] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save photo' }).click()])
+  const png = readFileSync(await photo.path())
+  expect(png.readUInt32BE(20)).toBeGreaterThan(png.readUInt32BE(16)) // taller than wide
+})

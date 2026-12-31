@@ -6,6 +6,13 @@ const JUMP = 1.6
 
 export const luma = (r: number, g: number, b: number) => Math.max(r, g, b) * 0.6 + (r + g + b) * 0.1333
 
+export function toLuma(f: Frame): Uint8Array {
+  const n = f.width * f.height
+  const out = new Uint8Array(n)
+  for (let i = 0, p = 0; i < n; i++, p += 4) out[i] = luma(f.data[p], f.data[p + 1], f.data[p + 2])
+  return out
+}
+
 /**
  * Streaming burst detector. Feed small frames (about 240 px wide) in time order, then call finish().
  * Memory: one byte per pixel per frame, about 30 MB for 30 s at 240x135 and 30 fps.
@@ -23,10 +30,12 @@ export class Detector {
 
   push(f: Frame) {
     if (f.width !== this.width || f.height !== this.height) throw new Error('Frame size changed')
-    const n = this.width * this.height
-    const out = new Uint8Array(n)
-    for (let i = 0, p = 0; i < n; i++, p += 4) out[i] = luma(f.data[p], f.data[p + 1], f.data[p + 2])
-    this.frames.push(out)
+    this.pushLuma(toLuma(f))
+  }
+  /** Same as push, for frames whose brightness was already measured by a helper. */
+  pushLuma(l: Uint8Array) {
+    if (l.length !== this.width * this.height) throw new Error('Frame size changed')
+    this.frames.push(l)
   }
 
   finish(): Analysis {

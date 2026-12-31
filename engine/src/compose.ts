@@ -37,11 +37,11 @@ export class Extractor {
   private vh: number
   private veil: Float32Array
   private veil2: Float32Array
-  constructor(width: number, height: number, bg: Uint8ClampedArray, picked: Burst[], all: Burst[], clipFrames = 14, clipScale = 0.5) {
+  constructor(width: number, height: number, bg: Uint8ClampedArray, picked: Burst[], all: Burst[], clipFrames = 14, clipScale = 0.5, /** every firework in the photo, when helpers each collect a few */ shown: Burst[] = picked) {
     this.W = width
     this.H = height
     this.bg = bg
-    this.shown = all.filter((o) => picked.some((p) => p.id === o.id))
+    this.shown = all.filter((o) => shown.some((p) => p.id === o.id))
     this.block = Math.max(4, Math.round(width / 120))
     this.vw = Math.ceil(width / this.block)
     this.vh = Math.ceil(height / this.block)
@@ -116,7 +116,7 @@ export class Extractor {
       const cx = b.x * W
       const cy = b.y * H
       const R = b.r * W * 1.35
-      const age = t - b.start
+      const age = Math.max(0, t - b.start)
       const c = s.clip
       const slot = c.frames[Math.min(c.frames.length - 1, Math.floor((age / Math.max(0.01, c.seconds)) * c.frames.length))]
       const cs = c.width / s.width
