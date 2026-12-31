@@ -41,8 +41,9 @@ test('see how it was made ends in the living photo, and its counts match', async
   const n = await page.locator('.spot').count()
   await page.getByRole('button', { name: 'See how it was made' }).click()
   await expect(page.getByText(/^Found \d+ bursts of light$/)).toBeVisible({ timeout: 10_000 })
-  await expect(page.getByText(`Keeping the ${n} that shine best`)).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText('Keeping the ones that shine best')).toBeVisible({ timeout: 10_000 })
   await expect(page.getByTestId('living')).toBeVisible({ timeout: 25_000 })
+  await expect(page.locator('.spot')).toHaveCount(n)
 })
 
 for (const file of ['synthetic-show.webm', 'synthetic-handheld.webm']) {
@@ -69,7 +70,7 @@ test('my photo: remove and bring back, before and after, spread', async ({ page 
   await expect(page.getByTestId('made')).toContainText(`${n - 1} real moments`)
   await page.getByRole('button', { name: 'Bring back' }).click()
   await expect(page.locator('.spot')).toHaveCount(n)
-  await page.getByRole('button', { name: 'Before and after' }).click()
+  await page.getByRole('button', { name: 'Compare' }).click()
   await expect(page.getByText('Best single moment')).toBeVisible()
   await page.getByRole('button', { name: 'Done comparing' }).click()
   await page.getByRole('button', { name: 'Spread the sky' }).click()
@@ -120,13 +121,19 @@ test('a finished sky is never lost to a bad file, a stopped video or going back'
   await page.getByTestId('file').setInputFiles({ name: 'notes.mp4', mimeType: 'video/mp4', buffer: Buffer.from('only text') })
   await expect(page.getByText("That file doesn't seem to be a video.")).toBeVisible({ timeout: 20_000 })
   await mine()
+  // An edit stays too, however the person leaves and comes back.
+  await page.locator('.spot').first().focus()
+  await page.keyboard.press('Delete')
+  const fewer = async () => { await expect(page.getByTestId('made')).toBeVisible(); await expect(page.locator('.spot')).toHaveCount(n - 1) }
+  await fewer()
   await page.getByTestId('file').setInputFiles('fixtures/synthetic-handheld.webm')
+  await page.waitForTimeout(2500)
   await page.getByRole('button', { name: 'Stop' }).last().click()
-  await mine()
+  await fewer()
   await page.goBack()
   await expect(page.getByRole('button', { name: 'Use my video' })).toBeVisible()
   await page.goForward()
-  await mine()
+  await fewer()
 })
 
 test('going back while a first video is being made stays on the site', async ({ page }) => {
@@ -145,4 +152,14 @@ test('a phone held sideways still shows the privacy line, the credit and the not
   await makeFrom(page, 'fixtures/synthetic-show.webm')
   await page.getByRole('button', { name: 'Send this sky' }).click()
   await expect(page.getByText('Anyone with the link can see and hear this sky.')).toBeInViewport()
+})
+
+for (const name of ['The big finale', 'Over the trees']) test(`no video of your own: ${name} becomes a sky you can send`, async ({ page }) => {
+  await openSample(page)
+  await page.getByRole('button', { name: 'Try one of ours' }).click()
+  await page.getByRole('button', { name }).click()
+  await expect(page.getByTestId('making')).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId('made')).toBeVisible({ timeout: 120_000 })
+  expect(await page.locator('.spot').count()).toBeGreaterThanOrEqual(4)
+  await expect(page.getByRole('button', { name: 'Send this sky' })).toBeVisible()
 })

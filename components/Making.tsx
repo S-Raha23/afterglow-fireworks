@@ -122,7 +122,7 @@ export default function Making({ from, calm, onDone, onProblem, onCancel }: Prop
           {line && <motion.p key={line} initial={{ opacity: 0, y: calm ? 0 : 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.25 } }} transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}>{line}</motion.p>}
         </AnimatePresence>
       </div>
-      <button className="quiet making-stop" onClick={onCancel}>{'file' in from ? 'Stop' : 'Skip'}</button>
+      <button className="quiet making-stop" style={{ opacity: dark ? 0 : 1 }} onClick={onCancel}>{'file' in from ? 'Stop' : 'Skip'}</button>
     </div>
   )
 }

@@ -1,6 +1,7 @@
 'use client'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
+import { keptFor } from '../lib/keep.ts'
 import { drawSky, type Sky } from '../lib/sky.ts'
 import { Speaker } from '../lib/sound.ts'
 import { Stage } from '../lib/stage.ts'
@@ -31,7 +32,7 @@ export default function Living({ sky, greet, canRemove = false, spread = false, 
   const [showHint, setShowHint] = useState(false)
   const [quiet, setQuiet] = useState(false)
   const [spots, setSpots] = useState<{ x: number; y: number; r: number }[]>([])
-  const [removed, setRemoved] = useState<Set<number>>(() => new Set())
+  const [removed, setRemoved] = useState<Set<number>>(() => keptFor(sky).removed)
   const [lastRemoved, setLastRemoved] = useState<number | null>(null)
   const [split, setSplit] = useState(50)
   const [wishShown, setWishShown] = useState<'no' | 'glow' | 'kept'>('no')
@@ -96,8 +97,9 @@ export default function Living({ sky, greet, canRemove = false, spread = false, 
     const s = stage.current
     if (!s) return
     s.hidden = removed
+    keptFor(sky).removed = removed
     s.draw(performance.now() / 1000)
-  }, [removed])
+  }, [removed, sky])
   const firstSpread = useRef(true)
   useEffect(() => {
     if (firstSpread.current) { firstSpread.current = false; if (!spread) return }

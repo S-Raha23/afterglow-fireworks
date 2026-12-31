@@ -38,5 +38,8 @@ export async function remove(id: string) {
 export async function load(id: string, url: string): Promise<Uint8Array | null> {
   if (testStore) return testStore.get(skyPath(id)) ?? null
   const r = await fetch(url, { cache: 'no-store' })
-  return r.ok ? new Uint8Array(await r.arrayBuffer()) : null
+  if (r.status === 404) return null
+  // A storage hiccup is not the same as gone. Saying "taken down" then would be false.
+  if (!r.ok) throw new Error(`store answered ${r.status}`)
+  return new Uint8Array(await r.arrayBuffer())
 }

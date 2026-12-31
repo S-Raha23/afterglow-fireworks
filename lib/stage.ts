@@ -106,7 +106,7 @@ export class Stage {
   get busy() { return this.plays.length > 0 }
   spread(on: boolean, calm: boolean) {
     const list = this.sky.fireworks
-    if (on && !this.faded.size) list.forEach((f, i) => { const c = fadeCuts(f); if (c) this.faded.set(i, c) })
+    if (on && !this.faded.size) list.forEach((f, i) => { const c = fadeCuts(f.still, f.box); if (c) this.faded.set(i, c) })
     const to = on ? spreadOut(this.sky) : list.map(() => ({ x: 0, y: 0 }))
     this.moved = { from: this.shift.map((s) => ({ ...s })), to, at: performance.now() / 1000, time: calm ? 0.01 : 1.4 }
     this.wake()
@@ -168,14 +168,14 @@ export class Stage {
 }
 
 /** Null when the whole firework was inside the video. */
-function fadeCuts(f: Firework): HTMLCanvasElement | null {
-  const near = 0.004, b = f.box
+export function fadeCuts(pic: Picture, b: { x: number; y: number; w: number; h: number }): HTMLCanvasElement | null {
+  const near = 0.004
   const cut = { left: b.x < near, top: b.y < near, right: b.x + b.w > 1 - near, bottom: b.y + b.h > 1 - near }
   if (!cut.left && !cut.top && !cut.right && !cut.bottom) return null
   const c = document.createElement('canvas')
-  const w = (c.width = f.still.width), h = (c.height = f.still.height), soft = Math.min(w, h) * 0.22
+  const w = (c.width = pic.width), h = (c.height = pic.height), soft = Math.min(w, h) * 0.22
   const g = c.getContext('2d')!
-  g.drawImage(f.still, 0, 0)
+  g.drawImage(pic, 0, 0)
   const shade = (x0: number, y0: number, x1: number, y1: number) => {
     const a = g.createLinearGradient(x0, y0, x1, y1)
     a.addColorStop(0, '#000'); a.addColorStop(1, 'rgba(0,0,0,0)')

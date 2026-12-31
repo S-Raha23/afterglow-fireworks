@@ -4,12 +4,11 @@ import type { Sky } from '../lib/sky.ts'
 import { toBlob } from '../lib/sky.ts'
 import { filmType, makeFilm, saveFile } from '../lib/film.ts'
 import Living, { photoToSave, type LivingApi } from './Living.tsx'
-import SendSheet, { type Sending } from './SendSheet.tsx'
+import SendSheet from './SendSheet.tsx'
 
 const never = () => () => {}
 
 export default function MineControls({ sky, trouble, onAnother }: { sky: Sky; trouble?: string; onAnother: () => void }) {
-  const [sent, setSent] = useState<Sending | null>(null)
   const [spread, setSpread] = useState(false)
   const [compare, setCompare] = useState(false)
   const [sending, setSending] = useState<LivingApi | null>(null)
@@ -21,7 +20,7 @@ export default function MineControls({ sky, trouble, onAnother }: { sky: Sky; tr
         const shown = n - api.removed.size
         return (<>
           <p className="made" data-testid="made">Made from {shown} real moment{shown === 1 ? '' : 's'} in one video.
-            {sky.part ? ` We used the best ${sky.part} seconds${sky.cutShort ? ' of the first 45' : ''}.` : sky.cutShort && ' We used the first 45 seconds.'}{sky.soft && ' The camera moved a little, so some edges may look soft.'}{sky.smeary && ' The camera moved a lot, so this one may look smeared. A steadier video works better.'}</p>
+            {sky.part ? ` We used the best ${sky.part} seconds${sky.cutShort ? ' of the first 45' : ''}.` : sky.cutShort && ' We used the first 45 seconds.'}{sky.soft && ' The camera moved a little, so some edges may look soft.'}</p>
           {trouble && <p className="trouble" role="alert">{trouble}</p>}
           {spread && <p className="made">Rearranged. These fireworks really happened, but not in these spots.</p>}
           <div className="row">
@@ -30,14 +29,14 @@ export default function MineControls({ sky, trouble, onAnother }: { sky: Sky; tr
           </div>
           <div className="row small">
             <button className="link" onClick={api.finale}>Finale</button>
-            {sky.single && <button className="link" aria-pressed={compare} onClick={() => setCompare(!compare)}>{compare ? 'Done comparing' : 'Before and after'}</button>}
+            {sky.single && <button className="link" aria-pressed={compare} onClick={() => setCompare(!compare)}>{compare ? 'Done comparing' : 'Compare'}</button>}
             {shown > 1 && <button className="link" aria-pressed={spread} onClick={() => setSpread(!spread)}>{spread ? 'Put them back' : 'Spread the sky'}</button>}
             <button className="link" onClick={onAnother}>Another video</button>
           </div>
         </>)
       }}
     </Living>
-    {sending && <SendSheet sky={sky} removed={sending.removed} before={sent} onSent={setSent} onClose={() => setSending(null)} />}
+    {sending && <SendSheet sky={sky} removed={sending.removed} onClose={() => setSending(null)} />}
     {saving && <SaveSheet sky={sky} api={saving} onClose={() => setSaving(null)} />}
   </>)
 }

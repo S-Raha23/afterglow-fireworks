@@ -1,5 +1,5 @@
 // Browser side of the lab: contact sheets, trimming and full engine runs on real clips.
-import { ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, Conversion, Input, Output, QUALITY_HIGH, WebMOutputFormat } from 'mediabunny'
+import { ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, Conversion, Input, Mp4OutputFormat, Output, QUALITY_HIGH, WebMOutputFormat } from 'mediabunny'
 import type { FromWorker } from '../../engine/browser/worker.ts'
 import { readSound } from '../../engine/browser/useEngine.ts'
 
@@ -25,14 +25,15 @@ async function sheet(url: string, from: number, to: number, step: number, tile =
   return b64(await c.convertToBlob({ type: 'image/jpeg', quality: 0.85 }))
 }
 
-async function trim(url: string, start: number, end: number, width: number, bitrate: number) {
+async function trim(url: string, start: number, end: number, width: number, bitrate: number, mp4 = 0) {
   const input = open(await get(url))
   const t = (await input.getPrimaryVideoTrack())!
   const w = Math.min(width, t.displayWidth)
-  const output = new Output({ format: new WebMOutputFormat(), target: new BufferTarget() })
-  const conv = await Conversion.init({ input, output, trim: { start, end }, video: { width: w, height: Math.round((w * t.displayHeight) / t.displayWidth / 2) * 2, fit: 'fill', frameRate: 30, codec: 'vp9', bitrate, forceTranscode: true }, audio: { codec: 'opus', bitrate: QUALITY_HIGH, forceTranscode: true } })
+  const output = new Output({ format: mp4 ? new Mp4OutputFormat() : new WebMOutputFormat(), target: new BufferTarget() })
+  // No tags: phone videos carry the place and the phone model.
+  const conv = await Conversion.init({ input, output, tags: {}, trim: { start, end }, video: { width: w, height: Math.round((w * t.displayHeight) / t.displayWidth / 2) * 2, fit: 'fill', frameRate: 30, codec: mp4 ? 'avc' : 'vp9', bitrate, forceTranscode: true }, audio: { codec: mp4 ? 'aac' : 'opus', bitrate: QUALITY_HIGH, forceTranscode: true } })
   await conv.execute()
-  return b64(new Blob([output.target.buffer!], { type: 'video/webm' }))
+  return b64(new Blob([output.target.buffer!], { type: mp4 ? 'video/mp4' : 'video/webm' }))
 }
 
 async function run(url: string, options: { maxWidth?: number; maxSeconds?: number; phone?: boolean } = {}) {

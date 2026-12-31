@@ -1,9 +1,9 @@
 import type { Fit } from './stage.ts'
-import { fitPhoto, meltEdges } from './stage.ts'
+import { fadeCuts, fitPhoto, meltEdges } from './stage.ts'
 import type { Picture } from './sky.ts'
 
 export interface Moment { id: number; start: number; x: number; y: number; r: number; picked: boolean }
-interface Flying { id: number; pic: Picture; box: { x: number; y: number; w: number; h: number }; from: number; m: Moment }
+interface Flying { id: number; pic: Picture; /** the same picture with soft sides where the video cut it off, used while it flies */ soft: Picture | null; box: { x: number; y: number; w: number; h: number }; from: number; m: Moment }
 export interface MakingEvents { onLine: (text: string) => void; onSkyline: () => void; onReady: () => void }
 
 const ease = (k: number) => 1 - (1 - k) ** 3
@@ -58,7 +58,7 @@ export class Making {
   }
   private refit() { this.fit = fitPhoto(this.vw, this.vh, this.size.w, this.size.h, this.moments.filter((m) => m.picked)) }
   setSize(w: number, h: number) { this.size = { w, h }; this.refit() }
-  watching(value: number, pass: 1 | 2) { if (pass !== this.pass) { this.pass = pass; this.head = 0 } this.headTo = value }
+  watching(value: number, pass: 1 | 2) { this.pass = pass; if (pass === 1) { this.headTo = value; if (value >= 1 && !this.foundAt) this.say('Looking for fireworks') } }
   found(moments: Moment[], seconds: number) {
     this.moments = moments
     this.refit()
@@ -68,12 +68,12 @@ export class Making {
     this.nextStart = this.foundAt + 2.6
     const n = moments.length, k = moments.filter((m) => m.picked).length
     this.on.onLine(`Found ${n} burst${n === 1 ? '' : 's'} of light`)
-    setTimeout(() => !this.over && this.on.onLine(k < n ? `Keeping the ${k} that shine best` : 'Keeping every one'), 1700)
+    setTimeout(() => !this.over && this.on.onLine(k < n ? 'Keeping the ones that shine best' : 'Collecting their light'), 1700)
   }
   lifted(id: number, pic: Picture, box: Flying['box']) {
     const m = this.moments.find((q) => q.id === id)
     if (!m) return
-    this.queue.push({ id, pic, box, m })
+    this.queue.push({ id, pic, soft: fadeCuts(pic, box), box, m })
     this.queue.sort((a, b) => +(a.id === this.star) - +(b.id === this.star))
   }
   /** Everything has been collected. The skyline comes last. */
@@ -134,11 +134,12 @@ export class Making {
       const mx = (sx + cx) / 2 + bend, my = sy + (cy - sy) * 0.35
       const px = (1 - k) ** 2 * sx + 2 * (1 - k) * k * mx + k * k * cx, py = (1 - k) ** 2 * sy + 2 * (1 - k) * k * my + k * k * cy
       const ox = (cx - tx) * size, oy = (cy - ty) * size
-      g.globalAlpha = Math.min(1, age / 0.12)
-      g.drawImage(f.pic, px - ox, py - oy, tw * size, th * size)
+      const whole = f.soft ? Math.max(0, Math.min(1, (bloom - 0.9) / 0.1)) : 1
+      if (f.soft && whole < 1) { g.globalAlpha = Math.min(1, age / 0.12) * (1 - whole); g.drawImage(f.soft, px - ox, py - oy, tw * size, th * size) }
+      if (whole > 0) { g.globalAlpha = Math.min(1, age / 0.12) * whole; g.drawImage(f.pic, px - ox, py - oy, tw * size, th * size) }
       // Its own light, briefly doubled at the moment it opens.
       const flash = bloom > 0 && bloom < 1 ? (1 - bloom) * 0.8 : 0
-      if (flash > 0.02) { g.globalAlpha = flash; g.drawImage(f.pic, px - ox, py - oy, tw * size, th * size) }
+      if (flash > 0.02) { g.globalAlpha = flash; g.drawImage(f.soft ?? f.pic, px - ox, py - oy, tw * size, th * size) }
     }
     g.globalAlpha = 1
     if (this.flying.length) meltEdges(g, fit, this.vw, this.vh, '0,0,0')

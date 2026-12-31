@@ -6,7 +6,7 @@ import { unpackSky, type Sky } from '../lib/sky.ts'
 import { useCalm } from '../lib/useCalm.ts'
 import Living from './Living.tsx'
 import Making from './Making.tsx'
-import MineControls from './MineControls.tsx'
+import MineControls, { Sheet } from './MineControls.tsx'
 
 type View = { at: 'sample'; again?: number } | { at: 'remaking' } | { at: 'making'; file: File } | { at: 'mine'; sky: Sky }
 
@@ -22,6 +22,7 @@ export default function Afterglow() {
   const [lost, setLost] = useState(false)
   const [trouble, setTrouble] = useState('')
   const [over, setOver] = useState(false)
+  const [ours, setOurs] = useState(false)
   const pick = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -76,18 +77,18 @@ export default function Afterglow() {
       <AnimatePresence mode="popLayout">
         {view.at === 'sample' && sample && (
           <motion.div key={`sample${again ?? ''}`} className="layer" initial={{ opacity: again ? 0.99 : 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.8 }}>
-            <Living sky={sample.sky} greet>
+            <Living sky={sample.sky} greet hint="">
               {({ finale }) => (<>
                 <h1><span>Every firework.</span> <span>One photo. Touch it.</span></h1>
-                <p className="made">This New Year, keep the fireworks in one photo. This one is made from {sample.sky.fireworks.length} real moments in one video.</p>
+                <p className="made">Keep this New Year’s fireworks in one photo.</p>
                 {trouble && <p className="trouble" role="alert">{trouble}</p>}
-                <div className="row"><button className="main" onClick={choose}>Use my video</button></div>
+                <div className="row"><button className="main" onClick={choose}>Use my video</button><button className="second" onClick={() => setOurs(true)}>Try one of ours</button></div>
                 <div className="row small">
                   <button className="link" onClick={finale}>Finale</button>
                   <button className="link" onClick={() => setView({ at: 'remaking' })}>See how it was made</button>
                 </div>
                 <p className="fine">Your video stays on your device. Only a sky you send is uploaded.<br />
-                  Sample: <a href={credits[sample.name].href} target="_blank" rel="noreferrer">{credits[sample.name].title}</a> by Michael Rivera, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, edited.</p>
+                  This sky: {sample.sky.fireworks.length} real moments from <a href={credits[sample.name].href} target="_blank" rel="noreferrer">{credits[sample.name].title}</a> by Michael Rivera, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, edited.</p>
               </>)}
             </Living>
           </motion.div>
@@ -116,8 +117,44 @@ export default function Afterglow() {
           </motion.div>
         )}
       </AnimatePresence>
+      {ours && <OursSheet onClose={() => setOurs(false)} onPick={(f) => { setOurs(false); start(f) }} />}
       {over && <div className="drop" aria-hidden><p>Let go of your fireworks</p></div>}
     </main>
+  )
+}
+
+const ready = [
+  { file: 'finale', name: 'The big finale', about: 'Pink, gold and green. 12 seconds.', credit: credits.wide },
+  { file: 'trees', name: 'Over the trees', about: 'Filmed on a phone. 21 seconds.', credit: credits.tall },
+]
+
+/** For people without a fireworks video. The chosen video goes through exactly the same making as anybody's own. */
+function OursSheet({ onClose, onPick }: { onClose: () => void; onPick: (f: File) => void }) {
+  const [busy, setBusy] = useState('')
+  const [note, setNote] = useState('')
+  const take = async (name: string) => {
+    setBusy(name); setNote('')
+    try {
+      const r = await fetch(`/sample/${name}.mp4`)
+      if (!r.ok) throw new Error(String(r.status))
+      onPick(new File([await r.blob()], `${name}.mp4`, { type: 'video/mp4' }))
+    } catch { setBusy(''); setNote("That video didn't load. Check your connection and try again.") }
+  }
+  return (
+    <Sheet title="Pick a video" onClose={onClose}>
+      <p className="made">No fireworks video? Make a sky from one of these.</p>
+      <div className="ours">
+        {ready.map((v) => (
+          <button key={v.file} disabled={!!busy} onClick={() => take(v.file)}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- a small ready picture, nothing to optimise */}
+            <img src={`/sample/${v.file}-card.jpg`} alt="" />
+            <span><strong>{v.name}</strong><small>{busy === v.file ? 'Getting the video' : v.about}</small></span>
+          </button>
+        ))}
+      </div>
+      <p className="said" role="status">{note}</p>
+      <p className="fine">{ready.map((v, i) => <span key={v.file}>{i > 0 && ' and '}<a href={v.credit.href} target="_blank" rel="noreferrer">{v.credit.title}</a></span>)} by Michael Rivera, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, edited.</p>
+    </Sheet>
   )
 }
 

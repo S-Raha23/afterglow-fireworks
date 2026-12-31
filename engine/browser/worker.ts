@@ -20,7 +20,7 @@ export type FromWorker =
   | { type: 'found'; bursts: Burst[]; picked: number[]; seconds: number; width: number; height: number }
   /** One firework is complete: its whole life has been collected. RGB light on black. */
   | { type: 'lifted'; id: number; x: number; y: number; width: number; height: number; rgb: Uint8ClampedArray }
-  | { type: 'done'; width: number; height: number; photo: Uint8ClampedArray; background: Uint8ClampedArray; sprites: Sprite[]; bursts: Burst[]; sound: SoundMatch | null; seconds: number; cutShort: boolean; /** seconds of the steady part that was used, or null when all of it was */ part: number | null; /** border to trim, in pixels, where steadying left nothing real */ crop: { left: number; top: number; right: number; bottom: number }; /** the video frame with the most sparks in it */ single: Uint8ClampedArray; singleAt: number; shake: number; warning: 'ghosting' | 'smeary' | null }
+  | { type: 'done'; width: number; height: number; photo: Uint8ClampedArray; background: Uint8ClampedArray; sprites: Sprite[]; bursts: Burst[]; sound: SoundMatch | null; seconds: number; cutShort: boolean; /** seconds of the steady part that was used, or null when all of it was */ part: number | null; /** border to trim, in pixels, where steadying left nothing real */ crop: { left: number; top: number; right: number; bottom: number }; /** the video frame with the most sparks in it */ single: Uint8ClampedArray; singleAt: number; shake: number; warning: 'ghosting' | null }
   | { type: 'problem'; problem: Problem; detail?: string }
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope
@@ -111,7 +111,8 @@ async function run(job: ToWorker) {
       say({ type: 'progress', stage: 'finding', value: (k + 1) / 4 })
     }
   }
-  if (a.steady.tooShaky) return say({ type: 'problem', problem: 'too-shaky' })
+  // No photo is better than a smeared one.
+  if (a.steady.tooShaky || a.steady.smeary) return say({ type: 'problem', problem: 'too-shaky' })
   const picked = a.picked
   plates = plates.filter((p) => p.f >= a.from && p.f < a.to)
   let singleAt = a.from
@@ -146,7 +147,7 @@ async function run(job: ToWorker) {
   for (const s of sprites) for (let i = 0; i < s.rgb.length; i++) s.rgb[i] = s.rgb[i] * gain
   const photo = compose(W, H, bg, sprites, 1)
   const sound = job.pcm && job.sampleRate ? matchSound(a.bursts.map((b) => b.start), job.pcm, job.sampleRate) : null
-  say({ type: 'done', width: W, height: H, photo, background: bg, sprites, bursts: a.bursts, sound, shake: a.steady.shake, crop: border(shifts, view), single, singleAt: singleAt / FPS, seconds, cutShort: whole > seconds + 0.5, part: a.to - a.from < total ? PART : null, warning: a.steady.smeary ? 'smeary' : a.steady.shake > 0.045 ? 'ghosting' : null }, [photo.buffer, single.buffer])
+  say({ type: 'done', width: W, height: H, photo, background: bg, sprites, bursts: a.bursts, sound, shake: a.steady.shake, crop: border(shifts, view), single, singleAt: singleAt / FPS, seconds, cutShort: whole > seconds + 0.5, part: a.to - a.from < total ? PART : null, warning: a.steady.shake > 0.045 ? 'ghosting' : null }, [photo.buffer, single.buffer])
 }
 
 async function one(track: InputVideoTrack, v: View, f: number, shifts: Float32Array): Promise<Frame | null> {

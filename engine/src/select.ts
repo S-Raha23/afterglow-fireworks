@@ -13,6 +13,8 @@ export function overlap(a: Burst, b: Burst, aspect: number): number {
   return (p + q - t) / (Math.PI * r * r)
 }
 
+const apart = (a: Burst, b: Burst, aspect: number) => Math.hypot(a.x - b.x, (a.y - b.y) / aspect)
+
 /**
  * Pick the most beautiful bursts that do not bury each other. Positions are never changed.
  * If the sky is crowded the limit relaxes step by step, so there is always a photo.
@@ -26,14 +28,20 @@ export function selectBursts(bursts: Burst[], aspect: number, max = 12, want = 8
     for (const b of order) {
       if (picked.length >= max) break
       if (picked.includes(b) || b.score < 0.05) continue
-      if (picked.every((p) => overlap(p, b, aspect) <= limit)) picked.push(b)
+      // Each one needs its own middle, or nobody can tell which one they touch.
+      if (picked.every((p) => overlap(p, b, aspect) <= limit && apart(p, b, aspect) > 0.13)) picked.push(b)
     }
     if (picked.length >= Math.min(want, bursts.length)) break
+  }
+  // Too few that way: let them stand a little closer.
+  for (const b of order) {
+    if (picked.length >= 5) break
+    if (!picked.includes(b) && b.score >= 0.05 && picked.every((p) => overlap(p, b, aspect) <= 0.7 && apart(p, b, aspect) > 0.09)) picked.push(b)
   }
   // Every firework went off in the same place: still show a few, as long as each has its own middle to touch.
   for (const b of order) {
     if (picked.length >= 3) break
-    if (!picked.includes(b) && b.score >= 0.1 && picked.every((p) => Math.hypot(p.x - b.x, (p.y - b.y) / aspect) > 0.09)) picked.push(b)
+    if (!picked.includes(b) && b.score >= 0.1 && picked.every((p) => apart(p, b, aspect) > 0.09)) picked.push(b)
   }
   return picked.sort((a, b) => a.start - b.start)
 }

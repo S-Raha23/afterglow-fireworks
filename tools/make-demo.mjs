@@ -1,5 +1,5 @@
 // Films the real site in real Chrome with the real sample clip, and cuts it into demo/afterglow-demo.webm.
-// Run: npm run demo   (needs footage/ and Chrome; DEMO_URL chooses the site, default is the live one)
+// Run: npm run demo   (needs footage/ and Chrome; DEMO_URL chooses the site, for example the same build on this computer; default is the live one)
 import { chromium } from '@playwright/test'
 import { copyFile, mkdir, rm, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
@@ -116,14 +116,14 @@ const nice = (v) => (v > 1.05 ? ` (${v.toFixed(1)}× speed)` : '')
 const shots = [
   { kind: 'clip', from: 5, to: 9.5, caption: 'You filmed the fireworks.', sound: true },
   { kind: 'freeze', at: 9.5, time: 3.5, caption: 'This is one frame.' },
-  { kind: 'screen', name: 'me', from: m.drop, to: m.photo - 1.2, speed: quick, caption: 'Afterglow picks the best bursts and collects their whole lives.' + nice(quick) },
+  { kind: 'screen', name: 'me', from: m.drop, to: m.photo - 1.2, speed: quick, caption: 'Afterglow picks the best bursts and collects their light.' + nice(quick) },
   { kind: 'screen', name: 'me', from: m.photo - 1.2, to: m.touch, caption: 'It looks like a photo.' },
   { kind: 'screen', name: 'me', from: m.touch, to: m.finale, caption: 'Touch it.', sound: true },
   { kind: 'screen', name: 'me', from: m.finale, to: m.send, caption: 'The finale.', sound: true },
   { kind: 'screen', name: 'me', from: m.send, to: m.sent, speed: Math.max(1, (m.sent - m.send) / 7), caption: 'Hide a wish. Send the sky.' + nice((m.sent - m.send) / 7) },
   { kind: 'screen', name: 'friend', from: f.open, to: f.wish, speed: hunt, caption: 'A friend looks for it.' + nice(hunt), sound: hunt <= 1.05 },
   { kind: 'screen', name: 'friend', from: f.wish, to: f.end, caption: 'And finds it.', sound: true },
-  { kind: 'card', time: 5, lines: ['Afterglow', 'Every firework. One photo.'], small: [site.replace('https://', ''), 'Film: Valdosta Fireworks finale July 4 2026 by Michael Rivera, CC BY 4.0, edited'] },
+  { kind: 'card', time: 5, lines: ['Afterglow', 'Every firework. One photo.'], small: ['afterglow-fireworks-iota.vercel.app', 'Film: Valdosta Fireworks finale July 4 2026 by Michael Rivera, CC BY 4.0, edited'] },
 ]
 await lab.page.addScriptTag({ url: '/edit.js', type: 'module' }); await lab.page.waitForFunction(() => window.makeDemo)
 const r = await lab.page.evaluate((x) => window.makeDemo(x), { clip: '/f/work/demo/source.webm', reels: { me: mineReel, friend: friendReel }, shots })

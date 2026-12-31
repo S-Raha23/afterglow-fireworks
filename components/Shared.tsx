@@ -31,7 +31,7 @@ export default function Shared({ id, url, down }: { id: string; url: string | nu
     <main><div className="layer waiting"><div className="center">
       <h1>{state === 'gone' ? 'This sky has faded.' : "This sky couldn't be opened."}</h1>
       <p className="made">{state === 'gone' ? 'Skies last 30 days, or until the sender takes them down. Check that the link is complete.' : 'Check your connection and try again.'}</p>
-      <div className="row"><Link className="main" href="/">Make your own</Link></div>
+      <div className="row"><Link className="main" href="/" prefetch={false}>Make your own</Link></div>
     </div></div></main>
   )
   const n = sky.fireworks.length
@@ -40,11 +40,11 @@ export default function Shared({ id, url, down }: { id: string; url: string | nu
       <div className="layer">
         <Living sky={sky} greet onWish={() => setWishFound(true)}>
           {({ finale }) => (<>
-            <h1>{sky.wish && !wishFound ? <>One of them is hiding <span>something for you.</span></> : <>A friend sent you <span>this sky.</span></>}</h1>
-            <p className="made">Made from {n} real moment{n === 1 ? '' : 's'} in one video. Touch {n === 1 ? 'it' : 'them'}.</p>
+            {!wishFound && <h1>{sky.wish && !wishFound ? <>One of them is hiding <span>something for you.</span></> : <>A friend sent you <span>this sky.</span></>}</h1>}
+            {!wishFound && <p className="made">Made from {n} real moment{n === 1 ? '' : 's'} in one video. Touch {n === 1 ? 'it' : 'them'}.</p>}
             <div className="row">
               <button className="second" onClick={finale}>Finale</button>
-              <Link className={wishFound || !sky.wish ? 'main' : 'second'} href="/">Make your own</Link>
+              <Link className={wishFound || !sky.wish ? 'main' : 'second'} href="/" prefetch={false}>Make your own</Link>
             </div>
             {key && <div className="row small"><button className="link" onClick={async () => { if (await takeDown({ id, key })) setState('gone'); else setNote("It couldn't be taken down right now. Try again.") }}>Take this sky down</button></div>}
             {note && <p className="said" role="status">{note}</p>}

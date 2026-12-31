@@ -179,7 +179,7 @@ export class Extractor {
           const edge = Math.min(1, (1 - out) / 0.3) * Math.min(1, (reach - d) / (W * 0.06))
           const k = Math.min(1, Math.max(0, spark - 12) / 46) * (spark / m) ** 0.35 * edge * calm * mine
           // A breath of the lit smoke stays, fading to nothing long before the border.
-          const veiled = (1 - out) * (1 - out) * mine
+          const veiled = (1 - out) * (1 - out) * mine * Math.max(0, 1 - d / reach) ** 2
           const co = (Math.min(c.height - 1, (j * cs) | 0) * c.width + Math.min(c.width - 1, (i * cs) | 0)) * 3
           const moving = veiled * 0.4
           const mr = lr * k + hr * moving * (1 - k), mg = lg * k + hg * moving * (1 - k), mb = lb * k + hb * moving * (1 - k)
@@ -223,7 +223,7 @@ export function exposure(width: number, height: number, sprites: Sprite[], most 
       lit++
       if (Math.max(inv[i], inv[i + 1], inv[i + 2]) < 0.14) burnt++
     }
-    if (burnt <= lit * 0.05) break
+    if (burnt <= lit * 0.03) break
     gain *= 0.93
   }
   return gain
@@ -251,7 +251,7 @@ export function settle(width: number, height: number, sprites: Sprite[]) {
   for (const s of sprites) each(s, (_, p, m) => { if (m > top[p]) top[p] = m })
   for (const s of sprites) each(s, (o, p, m) => {
     if (m >= top[p]) return
-    const w = 0.25 + 0.75 * (m / top[p]) ** 2
+    const w = 0.1 + 0.9 * (m / top[p]) ** 3
     s.rgb[o] *= w; s.rgb[o + 1] *= w; s.rgb[o + 2] *= w
   })
 }

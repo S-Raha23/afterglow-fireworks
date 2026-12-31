@@ -22,7 +22,6 @@ export interface Sky {
   soundRate: number
   wish: { text: string; at: number } | null
   soft: boolean
-  smeary?: boolean
   cutShort: boolean
   /** seconds of the steadiest part, when only that part was used */
   part: number | null
@@ -108,7 +107,7 @@ export function skyFromEngine(m: Done, sound: { pcm?: Float32Array; sampleRate?:
     found: m.bursts.map((b) => b.start), steadied: m.shake > 0.008,
     // The engine can guess how far away the show was, but on real clips it was sometimes wrong. A wrong number is worse than none.
     distance: null,
-    soundRate: SOUND_RATE, wish: null, soft: m.warning === 'ghosting', smeary: m.warning === 'smeary', cutShort: m.cutShort, part: m.part,
+    soundRate: SOUND_RATE, wish: null, soft: m.warning === 'ghosting', cutShort: m.cutShort, part: m.part,
   }
 }
 
