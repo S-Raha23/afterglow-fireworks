@@ -1,0 +1,94 @@
+:root { --night: #05060f; --midnight: #0b1030; --gold: #ffc45c; --paper: #f4f1ea; --soft: rgb(244 241 234 / .74); --rise: cubic-bezier(.16, 1, .3, 1) }
+* { box-sizing: border-box; margin: 0 }
+html, body { height: 100%; background: var(--night); color: var(--paper); overscroll-behavior: none }
+body { font: 400 16px/1.45 var(--sans), system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden }
+main, .layer, .living, .making { position: fixed; inset: 0; overflow: hidden }
+[hidden] { display: none !important }
+h1, h2 { font-family: var(--serif), serif; font-weight: 400; letter-spacing: -.012em; text-wrap: balance }
+h1 { font-size: clamp(30px, 3.5vw, 50px); line-height: 1.06 }
+h1 span { white-space: nowrap }
+button, input, a { font: inherit; color: inherit }
+button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px }
+
+.sky { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none }
+.living { --glow: 255 196 92; --gx: 50%; --gy: 0% }
+/* The firework's own colour reaches the nearest edge of the page. */
+.tint { position: absolute; inset: 0; pointer-events: none; opacity: 0; mix-blend-mode: screen; background: radial-gradient(ellipse 60vmax 46vmax at var(--gx) var(--gy), rgb(var(--glow) / .3), transparent 70%) }
+.lit .tint { animation: glow 1.9s linear }
+@keyframes glow { 0% { opacity: 0 } 7% { opacity: 1 } 35% { opacity: .55 } 100% { opacity: 0 } }
+
+.spots { position: absolute; inset: 0; pointer-events: none }
+.spot { position: absolute; transform: translate(-50%, -50%); border-radius: 50%; pointer-events: none }
+
+.below { position: absolute; inset: auto 0 0; padding: 120px 20px max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; pointer-events: none; background: linear-gradient(transparent, rgb(5 6 15 / .62) 34%, rgb(5 6 15 / .9)); text-shadow: 0 1px 14px rgb(5 6 15 / .9); transition: opacity 1.2s }
+.below > * { pointer-events: auto }
+.below > p, .below > h1 { pointer-events: none }
+.below > p a, .below > p button { pointer-events: auto }
+.is-quiet .below { opacity: .5 }
+.is-quiet .below:hover, .is-quiet .below:focus-within { opacity: 1 }
+.made { color: var(--soft); max-width: 46ch; text-wrap: balance }
+.fact { font-family: var(--serif), serif; font-size: 24px; line-height: 1.2 }
+.fact small { display: block; font: 400 16px/1.45 var(--sans), sans-serif; color: var(--soft) }
+.fine { font-size: 13px; line-height: 1.5; color: rgb(244 241 234 / .66); max-width: 60ch }
+.fine a { text-underline-offset: 3px }
+.hint { position: absolute; top: 56px; left: 0; right: 0; color: var(--paper); pointer-events: none }
+.trouble { color: var(--paper); border-left: 2px solid var(--gold); padding: 2px 0 2px 12px; text-align: left; max-width: 44ch }
+
+.row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px }
+.row.small { gap: 4px 20px }
+.main, .second { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 26px; border-radius: 25px; font-weight: 550; text-decoration: none; text-shadow: none; transition: background .3s, box-shadow .6s, transform .3s var(--rise) }
+.main { background: var(--gold); color: #1b1206 }
+.second { background: rgb(11 16 48 / .72); color: var(--paper); box-shadow: inset 0 0 0 1px rgb(244 241 234 / .28) }
+.main:active, .second:active { transform: scale(.97) }
+.lit .main { animation: warm 1.9s linear }
+@keyframes warm { 7% { box-shadow: 0 0 34px 2px rgb(var(--glow) / .75) } 100% { box-shadow: 0 0 0 0 rgb(var(--glow) / 0) } }
+.main:disabled, .second:disabled { opacity: .6; cursor: default }
+.link { min-height: 44px; display: inline-flex; align-items: center; color: var(--paper); text-decoration: underline; text-decoration-color: rgb(244 241 234 / .35); text-underline-offset: 5px }
+.link:hover { text-decoration-color: currentColor }
+.hint .link { min-height: 0; display: inline; pointer-events: auto }
+.round { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: rgb(5 6 15 / .5); color: var(--paper) }
+@media (hover: hover) { .main:hover { background: #ffd07a } .second:hover { background: rgb(24 31 78 / .85) } }
+
+.making-video { position: absolute; object-fit: fill; opacity: .34; transition: opacity 1.6s }
+.making-canvas { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen }
+.making-line { position: absolute; left: 20px; right: 20px; bottom: max(134px, calc(13vh + 38px)); text-align: center; font: 400 clamp(26px, 3.2vw, 40px)/1.1 var(--serif), serif; text-shadow: 0 1px 20px var(--night) }
+.quiet { min-height: 44px; padding: 0 16px; color: var(--soft) }
+.making-stop { position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%) }
+
+.compare { position: absolute; inset: 0; pointer-events: none }
+.compare canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.compare-line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--paper) }
+.compare-name { position: absolute; top: max(24px, env(safe-area-inset-top)); text-shadow: 0 0 12px #000, 0 0 4px #000; transition: opacity .3s }
+.compare-name.left { left: 20px } .compare-name.right { right: 76px }
+.compare input { position: absolute; inset: 0 0 260px; width: 100%; height: calc(100% - 260px); opacity: 0; cursor: ew-resize; pointer-events: auto; touch-action: none; margin: 0 }
+.compare:has(input:focus-visible) .compare-line { background: var(--gold); width: 4px }
+
+.wish-glow { position: absolute; left: 50%; top: 30%; width: min(86vw, 760px); translate: -50% -50%; text-align: center; font: 400 clamp(34px, 6vw, 68px)/1.08 var(--serif), serif; color: #fff4dc; text-shadow: 0 0 10px rgb(255 196 92 / .9), 0 0 44px rgb(255 160 60 / .8), 0 2px 30px #000; pointer-events: none; overflow-wrap: anywhere; text-wrap: balance }
+.wish-kept { display: flex; flex-direction: column; gap: 2px; font: 400 26px/1.2 var(--serif), serif; color: #fff0d0; max-width: min(90vw, 620px); overflow-wrap: anywhere }
+.wish-kept small { font: 400 15px/1.4 var(--sans), sans-serif; color: var(--soft) }
+
+.sheet { position: fixed; inset: auto 0 0; width: min(100%, 460px); max-width: none; margin: 0 auto; border: 0; padding: 0; background: #0a0d22; color: var(--paper); border-radius: 22px 22px 0 0 }
+.sheet::backdrop { background: rgb(5 6 15 / .55) }
+.sheet[open] { animation: up .5s var(--rise) }
+@keyframes up { from { transform: translateY(40px); opacity: 0 } }
+.sheet-in { padding: 26px 24px max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 16px }
+.sheet h2 { font-size: 32px; line-height: 1.1 }
+.sheet .fine, .sheet .made { max-width: none }
+.stack { display: flex; flex-direction: column; gap: 14px }
+.sheet-close { align-self: center }
+.field { display: flex; flex-direction: column; gap: 8px }
+.field input, .link-box { width: 100%; min-height: 50px; padding: 0 16px; border-radius: 12px; border: 1px solid rgb(244 241 234 / .3); background: var(--night); color: var(--paper) }
+.field input::placeholder { color: rgb(244 241 234 / .55) }
+.check { display: flex; gap: 10px; align-items: center; min-height: 44px }
+.check input { width: 20px; height: 20px; accent-color: var(--gold) }
+.said:empty { display: none }
+.said { color: var(--soft) }
+
+.waiting { display: grid; place-items: center }
+.center { padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center }
+.drop { position: fixed; inset: 0; display: grid; place-items: center; background: rgb(5 6 15 / .78); box-shadow: inset 0 0 0 2px var(--gold); font: 400 clamp(30px, 5vw, 56px)/1.1 var(--serif), serif; pointer-events: none; z-index: 9 }
+
+@media (max-width: 480px) { h1 { font-size: 32px } .below { gap: 9px } }
+@media (max-height: 520px) { .below { padding-top: 70px; gap: 6px } .fine { display: none } h1 { font-size: 26px } }
+@media (prefers-reduced-motion: reduce) { .sheet[open] { animation: none } .lit .tint { animation-duration: 1.2s } * { transition-duration: .01ms !important } }

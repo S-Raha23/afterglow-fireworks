@@ -1,0 +1,37 @@
+{
+  "checked": "Opened and viewed on 31 December 2026. Licence and creator read from each Wikimedia Commons page.",
+  "clips": [
+    {
+      "file": "valdosta-phone.webm", "use": "FIRST CHOICE for the sample and the demo",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/e/e3/Valdosta_Fireworks_July_4_2026.webm",
+      "page": "https://commons.wikimedia.org/wiki/File:Valdosta_Fireworks_July_4_2026.webm",
+      "creator": "Michael Rivera", "licence": "CC BY 4.0", "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 16749666, "sha1": "6e0e7acc53032f57368d50a66a04809c61fb93c0", "seconds": 72, "size": "1080x1920 vertical, 120 fps, AV1", "sound": true,
+      "notes": "Real iPhone video. Nearly still, trees and parked cars below, gold and white bursts. The first 10 seconds still have a bright evening sky and the smoke drifts right, so start around 15 s. A person walks through near 48 s."
+    },
+    {
+      "file": "valdosta-finale.webm", "use": "SECOND CHOICE, the most colourful",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/d/d8/Valdosta_Fireworks_finale_July_4_2026.webm",
+      "page": "https://commons.wikimedia.org/wiki/File:Valdosta_Fireworks_finale_July_4_2026.webm",
+      "creator": "Michael Rivera", "licence": "CC BY 4.0", "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "bytes": 85828054, "sha1": "56c35ea48f7661740040b6d676196f1f86be8450", "seconds": 94, "size": "1920x1080, 30 fps, AV1", "sound": true,
+      "notes": "Camera video of a dense finale in pink, blue and green with coloured smoke. Beautiful but crowded. No skyline. Look for a 15 to 20 second part with separate bursts."
+    },
+    {
+      "file": "beachfront.webm", "use": "Clean, colourful round bursts for tuning. NO SOUND",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/8/81/Beachfront_B-Roll-_Fireworks_%28Free_to_Use_HD_Stock_Video_Footage%29.webm",
+      "page": "https://commons.wikimedia.org/wiki/File:Beachfront_B-Roll-_Fireworks_(Free_to_Use_HD_Stock_Video_Footage).webm",
+      "creator": "Beachfront B-Roll", "licence": "CC BY 3.0", "licenceUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "bytes": 9029327, "sha1": "9505e1773ba2cba0e11a5dc8af24afdf1be79fb1", "seconds": 56, "size": "1280x720, 30 fps, VP9", "sound": false,
+      "notes": "Also the test for silent video: the app must stay quiet and show no distance."
+    },
+    {
+      "file": "fireworks-in-summer.webm", "use": "Handheld test for shake. NO SOUND",
+      "url": "https://upload.wikimedia.org/wikipedia/commons/a/a5/Fireworks_in_summer.webm",
+      "page": "https://commons.wikimedia.org/wiki/File:Fireworks_in_summer.webm",
+      "creator": "Joyful spherical creature", "licence": "CC BY-SA 4.0", "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "bytes": 9973519, "sha1": "16fc298e294df9e43e916d8e0ff23ca264275b07", "seconds": 27, "size": "1280x720, 30 fps, VP8", "sound": false,
+      "notes": "Tests only. If it is ever shown, the result must be shared under the same licence."
+    }
+  ]
+}

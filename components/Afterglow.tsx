@@ -1,0 +1,113 @@
+'use client'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { words } from '../lib/problems.ts'
+import { unpackSky, type Sky } from '../lib/sky.ts'
+import { useCalm } from '../lib/useCalm.ts'
+import Living from './Living.tsx'
+import Making from './Making.tsx'
+import MineControls from './MineControls.tsx'
+
+type View = { at: 'sample'; again?: number } | { at: 'remaking' } | { at: 'making'; file: File } | { at: 'mine'; sky: Sky }
+
+const credits = {
+  wide: { title: 'Valdosta Fireworks finale July 4 2026', href: 'https://commons.wikimedia.org/wiki/File:Valdosta_Fireworks_finale_July_4_2026.webm' },
+  tall: { title: 'Valdosta Fireworks July 4 2026', href: 'https://commons.wikimedia.org/wiki/File:Valdosta_Fireworks_July_4_2026.webm' },
+}
+
+export default function Afterglow() {
+  const calm = useCalm()
+  const [view, setView] = useState<View>({ at: 'sample' })
+  const [sample, setSample] = useState<{ sky: Sky; name: 'wide' | 'tall' } | null>(null)
+  const [lost, setLost] = useState(false)
+  const [trouble, setTrouble] = useState('')
+  const [over, setOver] = useState(false)
+  const pick = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    let on = true
+    const name = innerWidth >= innerHeight ? 'wide' as const : 'tall' as const
+    fetch(`/sample/${name}.sky`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer() })
+      .then((b) => unpackSky(new Uint8Array(b))).then((sky) => { if (on) setSample({ sky, name }) }).catch(() => { if (on) setLost(true) })
+    return () => { on = false }
+  }, [])
+
+  const start = useCallback((file: File | undefined | null) => {
+    if (!file) return
+    setTrouble('')
+    setView({ at: 'making', file })
+  }, [])
+
+  // The whole page accepts a dropped file.
+  useEffect(() => {
+    const over = (e: DragEvent) => { if (e.dataTransfer?.types.includes('Files')) { e.preventDefault(); setOver(true) } }
+    const leave = (e: DragEvent) => { if (!e.relatedTarget) setOver(false) }
+    const drop = (e: DragEvent) => { e.preventDefault(); setOver(false); start(e.dataTransfer?.files[0]) }
+    addEventListener('dragover', over); addEventListener('dragleave', leave); addEventListener('drop', drop)
+    return () => { removeEventListener('dragover', over); removeEventListener('dragleave', leave); removeEventListener('drop', drop) }
+  }, [start])
+
+  // Back leaves your own photo and returns to the opening sky instead of leaving the site.
+  useEffect(() => {
+    const back = () => setView({ at: 'sample' })
+    addEventListener('popstate', back)
+    return () => removeEventListener('popstate', back)
+  }, [])
+
+  const choose = () => pick.current?.click()
+  const again = view.at === 'sample' ? view.again : undefined
+  return (
+    <main>
+      <input ref={pick} type="file" accept="video/*,.mp4,.mov,.webm,.m4v,.mkv" hidden data-testid="file" onChange={(e) => { start(e.target.files?.[0]); e.target.value = '' }} />
+      <AnimatePresence mode="popLayout">
+        {view.at === 'sample' && sample && (
+          <motion.div key={`sample${again ?? ''}`} className="layer" initial={{ opacity: again ? 0.99 : 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.8 }}>
+            <Living sky={sample.sky} greet>
+              {({ finale }) => (<>
+                <h1>Every firework. One photo. <span>Touch it.</span></h1>
+                <p className="made">Made from {sample.sky.fireworks.length} real moments in one video.</p>
+                {trouble && <p className="trouble" role="alert">{trouble}</p>}
+                <div className="row"><button className="main" onClick={choose}>Use my video</button></div>
+                <div className="row small">
+                  <button className="link" onClick={finale}>Finale</button>
+                  <button className="link" onClick={() => setView({ at: 'remaking' })}>Watch it being made</button>
+                </div>
+                <p className="fine">Your video never leaves your device.<br />
+                  Sample: <a href={credits[sample.name].href} target="_blank" rel="noreferrer">{credits[sample.name].title}</a> by Michael Rivera, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, edited.</p>
+              </>)}
+            </Living>
+          </motion.div>
+        )}
+        {view.at === 'sample' && !sample && (
+          <div key="wait" className="layer waiting">
+            {lost && <div className="below"><h1>Every firework. One photo.</h1><p className="made">The sample sky didn’t load, but your own video still works.</p>{trouble && <p className="trouble" role="alert">{trouble}</p>}<div className="row"><button className="main" onClick={choose}>Use my video</button></div></div>}
+          </div>
+        )}
+        {view.at === 'remaking' && sample && (
+          <motion.div key="remaking" className="layer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
+            <Making from={{ sample: sample.sky, video: `/sample/${sample.name}.webm` }} calm={calm} onDone={() => setView({ at: 'sample', again: Date.now() })} onProblem={() => setView({ at: 'sample' })} onCancel={() => setView({ at: 'sample' })} />
+          </motion.div>
+        )}
+        {view.at === 'making' && (
+          <motion.div key={`making-${view.file.name}-${view.file.lastModified}`} className="layer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
+            <MakingFile file={view.file} calm={calm}
+              onDone={(sky) => { history.pushState({ sky: true }, ''); setView({ at: 'mine', sky }) }}
+              onProblem={(p) => { setTrouble(words[p]); setView({ at: 'sample' }) }}
+              onCancel={() => setView({ at: 'sample' })} />
+          </motion.div>
+        )}
+        {view.at === 'mine' && (
+          <motion.div key="mine" className="layer" initial={{ opacity: 0.6 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
+            <MineControls sky={view.sky} onAnother={choose} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+      {over && <div className="drop" aria-hidden><p>Let go of your fireworks</p></div>}
+    </main>
+  )
+}
+
+function MakingFile({ file, calm, onDone, onProblem, onCancel }: { file: File; calm: boolean; onDone: (s: Sky) => void; onProblem: (p: keyof typeof words) => void; onCancel: () => void }) {
+  const [from] = useState(() => ({ file }))
+  return <Making from={from} calm={calm} onDone={onDone} onProblem={onProblem} onCancel={onCancel} />
+}

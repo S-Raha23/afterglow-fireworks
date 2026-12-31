@@ -1,0 +1,32 @@
+import type { Burst } from './types.ts'
+
+/** Shared area of two circles divided by the smaller circle. 0 = apart, 1 = one hides inside the other. */
+export function overlap(a: Burst, b: Burst, aspect: number): number {
+  const d = Math.hypot(a.x - b.x, (a.y - b.y) / aspect)
+  const r = Math.min(a.r, b.r)
+  const R = Math.max(a.r, b.r)
+  if (d >= r + R) return 0
+  if (d <= R - r) return 1
+  const p = r * r * Math.acos((d * d + r * r - R * R) / (2 * d * r))
+  const q = R * R * Math.acos((d * d + R * R - r * r) / (2 * d * R))
+  const t = 0.5 * Math.sqrt((-d + r + R) * (d + r - R) * (d - r + R) * (d + r + R))
+  return (p + q - t) / (Math.PI * r * r)
+}
+
+/**
+ * Pick the most beautiful bursts that do not bury each other. Positions are never changed.
+ * If the sky is crowded the limit relaxes step by step, so there is always a photo.
+ */
+export function selectBursts(bursts: Burst[], aspect: number, max = 12, want = 7): Burst[] {
+  const order = [...bursts].sort((a, b) => b.score - a.score)
+  const picked: Burst[] = []
+  for (const limit of [0.25, 0.4, 0.55, 0.7]) {
+    for (const b of order) {
+      if (picked.length >= max) break
+      if (picked.includes(b) || b.score < 0.05) continue
+      if (picked.every((p) => overlap(p, b, aspect) <= limit)) picked.push(b)
+    }
+    if (picked.length >= Math.min(want, bursts.length)) break
+  }
+  return picked.sort((a, b) => a.start - b.start)
+}

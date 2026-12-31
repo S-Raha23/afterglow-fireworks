@@ -1,0 +1,18 @@
+'use client'
+import { useEffect, useRef } from 'react'
+import { makeSky } from '../engine/browser/useEngine.ts'
+export default function Page() {
+  const c = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const src = new URLSearchParams(location.search).get('v') ?? '/synthetic-show.webm'
+    const t0 = performance.now()
+    fetch(src).then((r) => r.blob()).then((b) => makeSky(b, (m) => {
+      if (m.type === 'done') {
+        c.current!.width = m.width; c.current!.height = m.height
+        c.current!.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(m.photo), m.width, m.height), 0, 0)
+        document.title = JSON.stringify({ ok: 1, ms: Math.round(performance.now() - t0), n: m.sprites.length, all: m.bursts.length, sound: m.sound, clip: [m.sprites[0].clip.width, m.sprites[0].clip.frames.length], shake: m.shake })
+      } else if (m.type === 'problem') document.title = JSON.stringify(m)
+    }))
+  }, [])
+  return <canvas ref={c} style={{ width: 960 }} />
+}

@@ -1,0 +1,16 @@
+node_modules
+.next
+.vercel
+.env*
+test-results
+playwright-report
+next-env.d.ts
+*.tsbuildinfo
+footage/*
+!footage/SOURCES.md
+!footage/clips.json
+GOAL.txt
+work/
+.claude/settings.local.json
+run-settings.json
+REPORT.md

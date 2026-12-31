@@ -1,0 +1,39 @@
+{
+  "name": "afterglow-fireworks",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "next typegen && tsc --noEmit",
+    "lint": "eslint .",
+    "test:engine": "npm test --prefix engine",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm run lint && npm run test:engine && npm run build && npm run test:e2e",
+    "smoke": "playwright test --config playwright.smoke.config.ts",
+    "sample": "node tools/make-sample.mjs",
+    "demo": "node tools/make-demo.mjs"
+  },
+  "dependencies": {
+    "@vercel/blob": "^3.0.1",
+    "mediabunny": "^1.66.8",
+    "motion": "^15.0.4",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "typescript": "5.9"
+  }
+}
