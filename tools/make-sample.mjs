@@ -7,7 +7,7 @@ import { openLab } from './lab/lab.mjs'
 const root = resolve(import.meta.dirname, '..')
 const samples = [
   { name: 'wide', clip: 'valdosta-finale.webm', start: 48, end: 61, webWidth: 960, bitrate: 1_500_000 },
-  { name: 'tall', clip: 'valdosta-phone.webm', start: 12, end: 32, webWidth: 540, bitrate: 900_000 },
+  { name: 'tall', clip: 'valdosta-phone.webm', start: 24, end: 45, webWidth: 540, bitrate: 900_000 },
 ]
 await mkdir(join(root, 'public/sample'), { recursive: true })
 const { page, close } = await openLab({ sample: join(root, 'tools/lab/sample.ts') })

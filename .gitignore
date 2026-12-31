@@ -14,3 +14,6 @@ work/
 .claude/settings.local.json
 run-settings.json
 REPORT.md
+
+.vercel
+.env*
