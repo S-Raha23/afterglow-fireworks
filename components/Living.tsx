@@ -38,6 +38,7 @@ export default function Living({ sky, greet, canRemove = false, spread = false, 
   const tries = useRef(new Set<number>())
   const [count, setCount] = useState(0)
   const hasSound = useMemo(() => sky.fireworks.some((f) => f.sound), [sky])
+  const finaleTimers = useRef<ReturnType<typeof setTimeout>[]>([])
   const quietTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   const settle = useCallback(() => {
@@ -76,7 +77,7 @@ export default function Living({ sky, greet, canRemove = false, spread = false, 
     addEventListener('resize', fit)
     return () => { removeEventListener('resize', fit); s.stop(); stage.current = null }
   }, [sky])
-  useEffect(() => () => speaker.close(), [speaker])
+  useEffect(() => () => { speaker.close(); finaleTimers.current.forEach(clearTimeout) }, [speaker])
   useEffect(() => { settle(); return () => clearTimeout(quietTimer.current) }, [settle])
 
   useEffect(() => {
@@ -123,12 +124,19 @@ export default function Living({ sky, greet, canRemove = false, spread = false, 
     speaker.wake()
     setTouched(true)
     const list = sky.fireworks.map((f, i) => ({ f, i })).filter(({ i }) => !removed.has(i)).sort((a, b) => a.f.x - b.f.x)
-    let at = 0
-    for (const { f, i } of list) {
-      stage.current?.replay(i, at)
-      speaker.play(sky, f, 0.95 / Math.sqrt(list.length), at)
-      at += calm ? 0.14 : 0.06 + Math.random() * 0.08
-    }
+    // First one after another across the sky, then all of them together.
+    finaleTimers.current.forEach(clearTimeout)
+    const gap = calm ? 0.3 : Math.min(0.5, 3 / list.length)
+    list.forEach(({ f, i }, k) => {
+      stage.current?.replay(i, k * gap)
+      speaker.play(sky, f, 0.7, k * gap)
+    })
+    finaleTimers.current = [setTimeout(() => {
+      list.forEach(({ f, i }, k) => {
+        stage.current?.replay(i, k * 0.05)
+        speaker.play(sky, f, 0.95 / Math.sqrt(list.length), k * 0.05)
+      })
+    }, (list.length * gap + 0.7) * 1000)]
     stir()
   }, [sky, speaker, removed, calm, stir])
 
@@ -172,13 +180,13 @@ export default function Living({ sky, greet, canRemove = false, spread = false, 
 
   const n = sky.fireworks.length
   return (
-    <div ref={root} className={`living ${quiet && touched ? 'is-quiet' : ''}`} data-testid="living" onKeyDown={stir}>
+    <div ref={root} className={`living ${quiet && touched ? 'is-quiet' : ''} ${wishShown === 'glow' ? 'is-wish' : ''}`} data-testid="living" onKeyDown={stir}>
       <canvas ref={canvas} className="sky" data-testid="sky" role="img" aria-label={`One photo with ${n - removed.size} fireworks from one video`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onContextMenu={(e) => e.preventDefault()} />
       <div className="tint" aria-hidden />
       <div className="spots">
         {spots.map((p, i) => removed.has(i) ? null : (
           <button key={i} className="spot" style={{ left: p.x, top: p.y, width: Math.max(44, p.r * 1.5), height: Math.max(44, p.r * 1.5) }}
-            aria-label={`Firework ${i + 1} of ${n}, ${Math.round(sky.fireworks[i].start)} seconds in`} data-spot={i}
+            aria-label={`Firework ${i + 1} of ${n}, ${Math.round(sky.fireworks[i].start)} second${Math.round(sky.fireworks[i].start) === 1 ? '' : 's'} in`} data-spot={i}
             onClick={() => play(i)} onKeyDown={(e) => { if (canRemove && (e.key === 'Delete' || e.key === 'Backspace')) remove(i) }} />
         ))}
       </div>
@@ -187,8 +195,8 @@ export default function Living({ sky, greet, canRemove = false, spread = false, 
         <canvas ref={singleCanvas} style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }} aria-hidden />
         <div className="compare-line" style={{ left: `${split}%` }} aria-hidden />
         <span className="compare-name left" style={{ opacity: split > 22 ? 1 : 0 }}>Best single moment</span>
-        <span className="compare-name right" style={{ opacity: split < 78 ? 1 : 0 }}>The whole show</span>
-        <input type="range" min={0} max={100} step={0.5} value={split} onChange={(e) => setSplit(+e.target.value)} aria-label="Compare the best single moment with the whole show" />
+        <span className="compare-name right" style={{ opacity: split < 78 ? 1 : 0 }}>All together</span>
+        <input type="range" min={0} max={100} step={0.5} value={split} onChange={(e) => setSplit(+e.target.value)} aria-label="Compare the best single moment with all of them together" />
       </div>}
 
       <AnimatePresence>

@@ -7,7 +7,7 @@ const sans = Instrument_Sans({ subsets: ['latin'], variable: '--sans', display: 
 
 const site = process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000'
 const title = 'Afterglow: every firework, one photo'
-const description = 'Drop in a fireworks video. Get one photo of the whole show, made from real light. Touch a firework and it explodes again.'
+const description = 'Drop in a fireworks video. Get one photo of many fireworks, made from real light. Touch a firework and it explodes again.'
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),

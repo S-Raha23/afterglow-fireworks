@@ -25,4 +25,4 @@ export async function takeDown(s: { id: string; key: string }): Promise<boolean>
   keep(sentSkies().filter((x) => x.id !== s.id))
   return true
 }
-export const message = (link: string, wish: boolean) => `I caught a whole firework show in one photo. Touch it: ${link}${wish ? '\nOne of them is hiding something for you.' : ''}`
+export const message = (link: string, wish: boolean) => `I caught a firework show in one photo. Touch it: ${link}${wish ? '\nOne of them is hiding something for you.' : ''}`

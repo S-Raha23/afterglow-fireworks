@@ -32,11 +32,25 @@ export default function Afterglow() {
     return () => { on = false }
   }, [])
 
+  // A finished sky is never thrown away by a stopped or failed new video, or by going back.
+  const [mine, setMine] = useState<Sky | null>(null)
+  const kept = useRef<Sky | null>(null)
   const start = useCallback((file: File | undefined | null) => {
     if (!file) return
     setTrouble('')
+    if (!history.state?.sky) history.pushState({ sky: true }, '')
     setView({ at: 'making', file })
   }, [])
+  const stopMaking = useCallback((why = '') => {
+    setTrouble(why)
+    setView(kept.current ? { at: 'mine', sky: kept.current } : { at: 'sample' })
+  }, [])
+  useEffect(() => {
+    if (!mine) return
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault()
+    addEventListener('beforeunload', ask)
+    return () => removeEventListener('beforeunload', ask)
+  }, [mine])
 
   // The whole page accepts a dropped file.
   useEffect(() => {
@@ -49,7 +63,7 @@ export default function Afterglow() {
 
   // Back leaves your own photo and returns to the opening sky instead of leaving the site.
   useEffect(() => {
-    const back = () => setView({ at: 'sample' })
+    const back = (e: PopStateEvent) => { setTrouble(''); setView(e.state?.sky && kept.current ? { at: 'mine', sky: kept.current } : { at: 'sample' }) }
     addEventListener('popstate', back)
     return () => removeEventListener('popstate', back)
   }, [])
@@ -64,15 +78,15 @@ export default function Afterglow() {
           <motion.div key={`sample${again ?? ''}`} className="layer" initial={{ opacity: again ? 0.99 : 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.8 }}>
             <Living sky={sample.sky} greet>
               {({ finale }) => (<>
-                <h1>Every firework. One photo. <span>Touch it.</span></h1>
-                <p className="made">Made from {sample.sky.fireworks.length} real moments in one video.</p>
+                <h1><span>Every firework.</span> <span>One photo. Touch it.</span></h1>
+                <p className="made">This New Year, keep the fireworks in one photo. This one is made from {sample.sky.fireworks.length} real moments in one video.</p>
                 {trouble && <p className="trouble" role="alert">{trouble}</p>}
                 <div className="row"><button className="main" onClick={choose}>Use my video</button></div>
                 <div className="row small">
                   <button className="link" onClick={finale}>Finale</button>
-                  <button className="link" onClick={() => setView({ at: 'remaking' })}>Watch it being made</button>
+                  <button className="link" onClick={() => setView({ at: 'remaking' })}>See how it was made</button>
                 </div>
-                <p className="fine">Your video never leaves your device.<br />
+                <p className="fine">Your video stays on your device. Only a sky you send is uploaded.<br />
                   Sample: <a href={credits[sample.name].href} target="_blank" rel="noreferrer">{credits[sample.name].title}</a> by Michael Rivera, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, edited.</p>
               </>)}
             </Living>
@@ -91,14 +105,14 @@ export default function Afterglow() {
         {view.at === 'making' && (
           <motion.div key={`making-${view.file.name}-${view.file.lastModified}`} className="layer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
             <MakingFile file={view.file} calm={calm}
-              onDone={(sky) => { history.pushState({ sky: true }, ''); setView({ at: 'mine', sky }) }}
-              onProblem={(p) => { setTrouble(words[p]); setView({ at: 'sample' }) }}
-              onCancel={() => setView({ at: 'sample' })} />
+              onDone={(sky) => { kept.current = sky; setMine(sky); setView({ at: 'mine', sky }) }}
+              onProblem={(p) => stopMaking(words[p])}
+              onCancel={() => stopMaking()} />
           </motion.div>
         )}
         {view.at === 'mine' && (
           <motion.div key="mine" className="layer" initial={{ opacity: 0.6 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
-            <MineControls sky={view.sky} onAnother={choose} />
+            <MineControls sky={view.sky} trouble={trouble} onAnother={choose} />
           </motion.div>
         )}
       </AnimatePresence>

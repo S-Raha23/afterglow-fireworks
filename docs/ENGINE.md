@@ -2,7 +2,7 @@
 
 Copy nothing by hand: import from `engine/src/index.ts` and `engine/browser/useEngine.ts`.
 
-`engine-proof.jpg`: top row is engine output on a steady and a shaky test video. Bottom right is the same shaky video with ordinary blending. Bottom left is a real handheld phone clip.
+`engine-proof.jpg`: top row is engine output on a steady and a shaky test video. Bottom right is the same shaky video with ordinary blending. Bottom left is a real handheld phone clip. (The picture is kept out of the public repository, because the source of that clip was not written down. "Test video" means computer made.)
 
 ## Measured results
 | Test | Result |

@@ -6,6 +6,7 @@ export interface Steady {
   /** biggest movement as a fraction of frame width */ shake: number
   /** false when there is nothing still to hold on to (plain black sky), so no correction is applied */ tracked: boolean
   /** true when movement is too large to correct well: show the friendly "hold still" message */ tooShaky: boolean
+  /** nothing to hold on to, but the lights below keep moving: the photo will probably smear */ smeary?: boolean
 }
 
 /** Fewer still points than this is not a skyline, just leftovers of smoke. */
@@ -125,13 +126,13 @@ export function measureShake(frames: Uint8Array[], W: number, H: number, range =
   const resting = holding(pts, null)
   const ground = moving.length > resting.length * 1.15 ? moving : resting
   // Nothing on the ground to hold on to: claim nothing, correct nothing.
-  if (ground.length < MIN_GROUND) return { ...idle, tooShaky: swinging(frames, W, H) }
+  if (ground.length < MIN_GROUND) return { ...idle, tooShaky: swinging(frames, W, H), smeary: swinging(frames, W, H, true) }
   const { shifts: found, shake, lost } = follow(ground)
   return { shifts: found, shake, tracked: true, tooShaky: lost > F * 0.15 }
 }
 
 /** No fixed ground was found. Is that because the whole picture keeps jumping? Compares close pairs of frames. */
-function swinging(frames: Uint8Array[], W: number, H: number): boolean {
+function swinging(frames: Uint8Array[], W: number, H: number, below = false): boolean {
   const reach = Math.round(W * 0.055)
   const pairs = 24
   let jumps = 0
@@ -139,7 +140,7 @@ function swinging(frames: Uint8Array[], W: number, H: number): boolean {
     const f = Math.floor(((k + 0.5) * (frames.length - 4)) / pairs)
     const a = frames[f], b = frames[f + 3]
     let pts: number[] = []
-    for (let y = reach + 1; y < H - reach - 1; y++)
+    for (let y = Math.max(reach + 1, below ? Math.ceil(H * 0.6) : 0); y < H - reach - 1; y++)
       for (let x = reach + 1; x < W - reach - 1; x++) {
         const i = y * W + x
         if (a[i] < 200 && Math.abs(a[i + 1] - a[i - 1]) + Math.abs(a[i + W] - a[i - W]) > 40) pts.push(i)
@@ -156,10 +157,10 @@ function swinging(frames: Uint8Array[], W: number, H: number): boolean {
         if (!dx && !dy) still = hold
         if (hold > best) { best = hold; bx = dx; by = dy }
       }
-    if (best > pts.length * 0.4 && best > still * 1.4 && Math.hypot(bx, by) > W * 0.012) jumps++
+    if (below ? best > pts.length * 0.35 && best > still * 1.25 && Math.hypot(bx, by) > W * 0.008 : best > pts.length * 0.4 && best > still * 1.4 && Math.hypot(bx, by) > W * 0.012) jumps++
   }
 
-  return jumps >= pairs * 0.12
+  return below ? jumps >= 2 : jumps >= pairs * 0.12
 }
 
 export function shiftLuma(src: Uint8Array, W: number, H: number, dx: number, dy: number): Uint8Array {

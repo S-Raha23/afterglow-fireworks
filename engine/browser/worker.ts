@@ -6,7 +6,8 @@
  */
 import type { InputVideoTrack } from 'mediabunny'
 import { Detector } from '../src/detect.ts'
-import { backgroundPlate, compose, exposure } from '../src/compose.ts'
+import { backgroundPlate, brightShare, compose, exposure, settle } from '../src/compose.ts'
+import { litShare } from '../src/real.ts'
 import { selectBursts } from '../src/select.ts'
 import { matchSound, type SoundMatch } from '../src/sound.ts'
 import type { Burst, Frame, Sprite } from '../src/types.ts'
@@ -19,7 +20,7 @@ export type FromWorker =
   | { type: 'found'; bursts: Burst[]; picked: number[]; seconds: number; width: number; height: number }
   /** One firework is complete: its whole life has been collected. RGB light on black. */
   | { type: 'lifted'; id: number; x: number; y: number; width: number; height: number; rgb: Uint8ClampedArray }
-  | { type: 'done'; width: number; height: number; photo: Uint8ClampedArray; background: Uint8ClampedArray; sprites: Sprite[]; bursts: Burst[]; sound: SoundMatch | null; seconds: number; cutShort: boolean; /** seconds of the steady part that was used, or null when all of it was */ part: number | null; /** border to trim, in pixels, where steadying left nothing real */ crop: { left: number; top: number; right: number; bottom: number }; /** the video frame with the most sparks in it */ single: Uint8ClampedArray; singleAt: number; shake: number; warning: 'ghosting' | null }
+  | { type: 'done'; width: number; height: number; photo: Uint8ClampedArray; background: Uint8ClampedArray; sprites: Sprite[]; bursts: Burst[]; sound: SoundMatch | null; seconds: number; cutShort: boolean; /** seconds of the steady part that was used, or null when all of it was */ part: number | null; /** border to trim, in pixels, where steadying left nothing real */ crop: { left: number; top: number; right: number; bottom: number }; /** the video frame with the most sparks in it */ single: Uint8ClampedArray; singleAt: number; shake: number; warning: 'ghosting' | 'smeary' | null }
   | { type: 'problem'; problem: Problem; detail?: string }
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope
@@ -90,11 +91,14 @@ async function run(job: ToWorker) {
     const det = new Detector(w, h, FPS)
     for (let f = from; f < to; f++) det.pushLuma(lumas[f])
     const a = det.finish()
+    // A flash also lights up car roofs, windows and water. Those are not fireworks, so they are never counted.
+    const lit = litShare(a, lumas.slice(from, to))
+    a.bursts = a.bursts.filter((b) => !(a.steady.tracked && b.y > 0.84) && lit(b) > 0.03)
     // Times and corrections count from the start of the video, whichever part was used.
     for (const b of a.bursts) { b.start += from / FPS; b.end += from / FPS }
     const shifts = new Float32Array(total * 2)
     shifts.set(a.steady.shifts, from * 2)
-    return { ...a, shifts, from, to, picked: a.steady.tooShaky ? [] : selectBursts(a.bursts, W / H, 12, 10) }
+    return { ...a, shifts, from, to, picked: a.steady.tooShaky ? [] : selectBursts(a.bursts, W / H, 12, 8) }
   }
   let a = look(0, total)
   if (a.steady.tooShaky && seconds > PART + 4) {
@@ -128,18 +132,21 @@ async function run(job: ToWorker) {
     if (m.type === 'step') { done += m.frames; say({ type: 'progress', stage: 'collecting', value: Math.min(1, done / work) }) }
     if (m.type !== 'sprite') return
     const s = m.sprite
+    if (brightShare(s) < 0.01) return
     sprites.push(s)
     const rgb = s.rgb.slice()
     say({ type: 'lifted', id: s.burst.id, x: s.x, y: s.y, width: s.width, height: s.height, rgb }, [rgb.buffer])
   })
+  if (!sprites.length) return say({ type: 'problem', problem: 'no-fireworks' })
   sprites.sort((p, q) => p.burst.start - q.burst.start)
   say({ type: 'progress', stage: 'composing', value: 0 })
   // Bake the exposure into every sprite. Replays keep the brightness that was filmed.
+  settle(W, H, sprites)
   const gain = exposure(W, H, sprites)
   for (const s of sprites) for (let i = 0; i < s.rgb.length; i++) s.rgb[i] = s.rgb[i] * gain
   const photo = compose(W, H, bg, sprites, 1)
   const sound = job.pcm && job.sampleRate ? matchSound(a.bursts.map((b) => b.start), job.pcm, job.sampleRate) : null
-  say({ type: 'done', width: W, height: H, photo, background: bg, sprites, bursts: a.bursts, sound, shake: a.steady.shake, crop: border(shifts, view), single, singleAt: singleAt / FPS, seconds, cutShort: whole > seconds + 0.5, part: a.to - a.from < total ? PART : null, warning: a.steady.shake > 0.045 ? 'ghosting' : null }, [photo.buffer, single.buffer])
+  say({ type: 'done', width: W, height: H, photo, background: bg, sprites, bursts: a.bursts, sound, shake: a.steady.shake, crop: border(shifts, view), single, singleAt: singleAt / FPS, seconds, cutShort: whole > seconds + 0.5, part: a.to - a.from < total ? PART : null, warning: a.steady.smeary ? 'smeary' : a.steady.shake > 0.045 ? 'ghosting' : null }, [photo.buffer, single.buffer])
 }
 
 async function one(track: InputVideoTrack, v: View, f: number, shifts: Float32Array): Promise<Frame | null> {

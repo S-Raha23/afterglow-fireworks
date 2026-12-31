@@ -28,6 +28,7 @@ export class Making {
   private pass = 1
   private moments: Moment[] = []
   private foundAt = 0
+  private star = -1
   private seconds = 1
   private queue: Omit<Flying, 'from'>[] = []
   private flying: Flying[] = []
@@ -60,16 +61,20 @@ export class Making {
   watching(value: number, pass: 1 | 2) { if (pass !== this.pass) { this.pass = pass; this.head = 0 } this.headTo = value }
   found(moments: Moment[], seconds: number) {
     this.moments = moments
+    this.refit()
     this.seconds = seconds
+    this.star = moments.filter((m) => m.picked).reduce((a, b) => (b.r > a.r ? b : a), { id: -1, r: 0 } as Moment).id
     this.foundAt = performance.now() / 1000
     this.nextStart = this.foundAt + 2.6
     const n = moments.length, k = moments.filter((m) => m.picked).length
-    this.on.onLine(`Found ${n} firework${n === 1 ? '' : 's'}`)
+    this.on.onLine(`Found ${n} burst${n === 1 ? '' : 's'} of light`)
     setTimeout(() => !this.over && this.on.onLine(k < n ? `Keeping the ${k} that shine best` : 'Keeping every one'), 1700)
   }
   lifted(id: number, pic: Picture, box: Flying['box']) {
     const m = this.moments.find((q) => q.id === id)
-    if (m) this.queue.push({ id, pic, box, m })
+    if (!m) return
+    this.queue.push({ id, pic, box, m })
+    this.queue.sort((a, b) => +(a.id === this.star) - +(b.id === this.star))
   }
   /** Everything has been collected. The skyline comes last. */
   finish(background: Picture, steadied: boolean) { this.end = { background, steadied, at: 0 } }
@@ -83,12 +88,14 @@ export class Making {
     const now = performance.now() / 1000, dt = Math.min(0.1, now - this.last)
     this.last = now
     this.head += (this.headTo - this.head) * Math.min(1, dt * 5)
-    if (this.queue.length && now >= this.nextStart) {
+    // The biggest one waits for everybody else, then opens last after a breath.
+    const last = this.queue.length === 1 && this.flying.length > 0
+    if (this.queue.length && now >= this.nextStart + (last ? 0.9 : 0) && (this.queue[0].id !== this.star || (last && this.end))) {
       const q = this.queue.shift()!
       this.flying.push({ ...q, from: now })
       this.nextStart = now + GAP
     }
-    const landed = !this.queue.length && this.flying.every((f) => now - f.from > RISE + BLOOM)
+    const landed = !this.queue.length && this.flying.every((f) => now - f.from > RISE + (f.id === this.star ? BLOOM * 1.5 : BLOOM))
     if (this.end && !this.end.at && landed && this.flying.length && now > this.foundAt + 3) {
       this.end.at = now
       if (this.end.steadied) this.say('Steadied your hands')
@@ -104,6 +111,7 @@ export class Making {
     const { g, fit } = this
     g.globalCompositeOperation = 'source-over'
     g.globalAlpha = 1
+    // Black lets the page show through: first the video, then the night.
     g.fillStyle = '#000'
     g.fillRect(0, 0, this.vw, this.vh)
     const endAge = this.end?.at ? now - this.end.at - (this.end.steadied ? 1.1 : 0.25) : -1
@@ -118,7 +126,7 @@ export class Making {
       if (this.calm) { g.globalAlpha = Math.min(1, age / 0.8); g.drawImage(f.pic, tx, ty, tw, th); continue }
       // Slow rise as a small bright cut-out, then a fast bloom at its true place.
       const up = Math.min(1, age / RISE), k = up * up * (3 - 2 * up)
-      const bloom = ease(Math.max(0, Math.min(1, (age - RISE * 0.86) / BLOOM)))
+      const bloom = ease(Math.max(0, Math.min(1, (age - RISE * 0.86) / (f.id === this.star ? BLOOM * 1.5 : BLOOM))))
       const size = 0.09 + 0.05 * k + (0.86) * bloom
       const cx = fit.x + f.m.x * fit.w, cy = fit.y + f.m.y * fit.h
       const sx = spot(f.m), sy = bar.y
@@ -133,7 +141,7 @@ export class Making {
       if (flash > 0.02) { g.globalAlpha = flash; g.drawImage(f.pic, px - ox, py - oy, tw * size, th * size) }
     }
     g.globalAlpha = 1
-    if (endAge > 0) meltEdges(g, fit, this.vw, this.vh)
+    if (this.flying.length) meltEdges(g, fit, this.vw, this.vh, '0,0,0')
 
     // The timeline.
     const fade = this.end?.at ? Math.max(0, 1 - (now - this.end.at) / 0.8) : 1

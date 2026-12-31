@@ -120,7 +120,7 @@ export class Extractor {
       const c = s.clip
       const slot = c.frames[Math.min(c.frames.length - 1, Math.floor((age / Math.max(0.01, c.seconds)) * c.frames.length))]
       const cs = c.width / s.width
-      const reach = Math.min(R, W * (0.05 + 0.3 * Math.min(1, age / 0.8)))
+      const reach = Math.min(R, W * (0.05 + 0.45 * Math.min(1, age / 0.8)))
       // The opening flash is a white blob. Hold it back so the coloured trails win.
       const calm = age < 0.07 ? 0.8 : 1
       for (let j = 0; j < s.height; j++) {
@@ -175,7 +175,8 @@ export class Extractor {
           }
           if (mine < 0.02) continue
           const out = d / R
-          const edge = Math.min(1, (1 - out) / 0.3)
+          // Two soft borders: the size of the burst, and how far its sparks can have flown by now. Never a hard circle.
+          const edge = Math.min(1, (1 - out) / 0.3) * Math.min(1, (reach - d) / (W * 0.06))
           const k = Math.min(1, Math.max(0, spark - 12) / 46) * (spark / m) ** 0.35 * edge * calm * mine
           // A breath of the lit smoke stays, fading to nothing long before the border.
           const veiled = (1 - out) * (1 - out) * mine
@@ -208,7 +209,7 @@ export function exposure(width: number, height: number, sprites: Sprite[], most 
   const step = 3
   const w = Math.ceil(width / step), h = Math.ceil(height / step)
   let gain = most
-  for (let tries = 0; tries < 3; tries++) {
+  for (let tries = 0; tries < 8; tries++) {
     const inv = new Float32Array(w * h * 3).fill(1)
     for (const s of sprites)
       for (let j = (step - (s.y % step)) % step; j < s.height; j += step)
@@ -222,10 +223,37 @@ export function exposure(width: number, height: number, sprites: Sprite[], most 
       lit++
       if (Math.max(inv[i], inv[i + 1], inv[i + 2]) < 0.14) burnt++
     }
-    if (burnt <= lit * 0.16) break
-    gain *= 0.9
+    if (burnt <= lit * 0.05) break
+    gain *= 0.93
   }
   return gain
+}
+
+/** Part of a firework's own area that is clearly bright. A real one has far more than 1%. */
+export function brightShare(s: Sprite): number {
+  let n = 0
+  for (let i = 0; i < s.rgb.length; i += 3) if (Math.max(s.rgb[i], s.rgb[i + 1], s.rgb[i + 2]) > 90) n++
+  return n / (s.rgb.length / 3)
+}
+
+/**
+ * Where fireworks overlap, the brightest one leads and the others step back a little.
+ * Otherwise many trails in one place add up to plain white. Only the still photo changes, replays do not.
+ */
+export function settle(width: number, height: number, sprites: Sprite[]) {
+  const top = new Uint8Array(width * height)
+  const each = (s: Sprite, on: (o: number, p: number, m: number) => void) => {
+    for (let j = 0; j < s.height; j++) for (let i = 0; i < s.width; i++) {
+      const o = (j * s.width + i) * 3, m = Math.max(s.rgb[o], s.rgb[o + 1], s.rgb[o + 2])
+      if (m) on(o, (s.y + j) * width + s.x + i, m)
+    }
+  }
+  for (const s of sprites) each(s, (_, p, m) => { if (m > top[p]) top[p] = m })
+  for (const s of sprites) each(s, (o, p, m) => {
+    if (m >= top[p]) return
+    const w = 0.25 + 0.75 * (m / top[p]) ** 2
+    s.rgb[o] *= w; s.rgb[o + 1] *= w; s.rgb[o + 2] *= w
+  })
 }
 
 /** Screen blend keeps colour where bursts touch and never clips to a flat white patch. */

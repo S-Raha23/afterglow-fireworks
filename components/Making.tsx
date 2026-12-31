@@ -96,6 +96,7 @@ export default function Making({ from, calm, onDone, onProblem, onCancel }: Prop
           const f = owner.has(id) ? s.fireworks[owner.get(id)!] : null
           return { id, start: t, x: f?.x ?? 0, y: f?.y ?? 0, r: f?.r ?? 0, picked: !!f }
         }), s.seconds)
+        setRect({ ...scene.place })
         for (const [id, i] of [...owner].sort((a, b) => s.found[a[0]] - s.found[b[0]])) scene.lifted(id, s.fireworks[i].still, s.fireworks[i].box)
         const again = performance.now() + 2500
         const second = setInterval(() => {

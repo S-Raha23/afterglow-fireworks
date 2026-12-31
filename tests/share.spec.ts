@@ -7,7 +7,7 @@ test('send a sky, open it fresh, find the wish, take it down', async ({ page, br
   await openSample(page)
   await makeFrom(page, 'fixtures/synthetic-show.webm')
   await page.getByRole('button', { name: 'Send this sky' }).click()
-  await expect(page.getByText('Anyone with the link can see this sky. It disappears after 30 days.')).toBeVisible()
+  await expect(page.getByText('Anyone with the link can see and hear this sky. It disappears after 30 days.')).toBeVisible()
   await page.getByTestId('wish-input').fill(wish)
   await page.getByRole('button', { name: 'Make the link' }).click()
   const link = await page.getByTestId('link').inputValue({ timeout: 60_000 })
@@ -30,6 +30,10 @@ test('send a sky, open it fresh, find the wish, take it down', async ({ page, br
   const id = link.split('/').pop()!
   expect((await request.delete(`/api/sky/${id}`)).status()).toBe(403)
   expect((await request.delete(`/api/sky/${id}`, { headers: { 'x-delete-key': 'A'.repeat(32) } })).status()).toBe(403)
+  // Closing and opening again keeps the link and the way to take it down.
+  await page.getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('button', { name: 'Send this sky' }).click()
+  await expect(page.getByTestId('link')).toHaveValue(link)
   await page.getByRole('button', { name: 'Take this sky down' }).click()
   await expect(page.getByText('Taken down. The link no longer works.')).toBeVisible()
   await friend.reload()
@@ -51,6 +55,6 @@ test('no connection: honest words and no link', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Send this sky' }).click()
   await context.setOffline(true)
   await page.getByRole('button', { name: 'Make the link' }).click()
-  await expect(page.getByText("The link couldn't be made. You can still send the video or photo.")).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText("The link couldn't be made. You can still send the photo.")).toBeVisible({ timeout: 60_000 })
   await expect(page.getByTestId('link')).toHaveCount(0)
 })

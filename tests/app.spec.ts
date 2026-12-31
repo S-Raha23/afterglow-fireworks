@@ -22,7 +22,7 @@ test('keyboard: Tab reaches a firework, Enter replays it, F plays the finale', a
   await page.waitForTimeout(5500)
   await page.keyboard.press('Tab')
   const focused = page.locator('.spot:focus')
-  await expect(focused).toHaveAttribute('aria-label', /^Firework 1 of \d+, \d+ seconds in$/)
+  await expect(focused).toHaveAttribute('aria-label', /^Firework 1 of \d+, \d+ seconds? in$/)
   const before = await pixels(page, 0)
   await page.keyboard.press('Enter')
   await page.waitForTimeout(350)
@@ -36,11 +36,11 @@ test('keyboard: Tab reaches a firework, Enter replays it, F plays the finale', a
   expect(change(before, await pixels(page, 0))).toBeGreaterThan(2)
 })
 
-test('watch it being made ends in the living photo, and its counts match', async ({ page }) => {
+test('see how it was made ends in the living photo, and its counts match', async ({ page }) => {
   await openSample(page)
   const n = await page.locator('.spot').count()
-  await page.getByRole('button', { name: 'Watch it being made' }).click()
-  await expect(page.getByText(/^Found \d+ fireworks$/)).toBeVisible({ timeout: 10_000 })
+  await page.getByRole('button', { name: 'See how it was made' }).click()
+  await expect(page.getByText(/^Found \d+ bursts of light$/)).toBeVisible({ timeout: 10_000 })
   await expect(page.getByText(`Keeping the ${n} that shine best`)).toBeVisible({ timeout: 10_000 })
   await expect(page.getByTestId('living')).toBeVisible({ timeout: 25_000 })
 })
@@ -52,7 +52,7 @@ for (const file of ['synthetic-show.webm', 'synthetic-handheld.webm']) {
     page.on('request', (r) => { if (r.method() !== 'GET' || r.postData()) sent.push(r.url()) })
     await makeFrom(page, `fixtures/${file}`)
     expect(await page.locator('.spot').count()).toBeGreaterThanOrEqual(5)
-    await expect(page.getByTestId('distance')).toContainText('metres away')
+    await expect(page.getByText('metres')).toHaveCount(0)
     expect(sent).toEqual([])
     const [photo] = await Promise.all([page.waitForEvent('download'), (async () => { await page.getByRole('button', { name: 'Save' }).click(); await page.getByRole('button', { name: 'Save photo' }).click() })()])
     expect(photo.suggestedFilename()).toBe('afterglow.png')
@@ -110,4 +110,39 @@ test('a video that the phone stored sideways comes out upright', async ({ page }
   const [photo] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save photo' }).click()])
   const png = readFileSync(await photo.path())
   expect(png.readUInt32BE(20)).toBeGreaterThan(png.readUInt32BE(16)) // taller than wide
+})
+
+test('a finished sky is never lost to a bad file, a stopped video or going back', async ({ page }) => {
+  await openSample(page)
+  await makeFrom(page, 'fixtures/synthetic-show.webm')
+  const n = await page.locator('.spot').count()
+  const mine = async () => { await expect(page.getByTestId('made')).toBeVisible(); await expect(page.locator('.spot')).toHaveCount(n) }
+  await page.getByTestId('file').setInputFiles({ name: 'notes.mp4', mimeType: 'video/mp4', buffer: Buffer.from('only text') })
+  await expect(page.getByText("That file doesn't seem to be a video.")).toBeVisible({ timeout: 20_000 })
+  await mine()
+  await page.getByTestId('file').setInputFiles('fixtures/synthetic-handheld.webm')
+  await page.getByRole('button', { name: 'Stop' }).last().click()
+  await mine()
+  await page.goBack()
+  await expect(page.getByRole('button', { name: 'Use my video' })).toBeVisible()
+  await page.goForward()
+  await mine()
+})
+
+test('going back while a first video is being made stays on the site', async ({ page }) => {
+  await openSample(page)
+  await page.getByTestId('file').setInputFiles('fixtures/synthetic-show.webm')
+  await expect(page.getByTestId('making')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('button', { name: 'Use my video' })).toBeVisible()
+})
+
+test('a phone held sideways still shows the privacy line, the credit and the notice before sending', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 })
+  await openSample(page)
+  await expect(page.getByText('Your video stays on your device.')).toBeInViewport()
+  await expect(page.getByText('CC BY 4.0')).toBeInViewport()
+  await makeFrom(page, 'fixtures/synthetic-show.webm')
+  await page.getByRole('button', { name: 'Send this sky' }).click()
+  await expect(page.getByText('Anyone with the link can see and hear this sky.')).toBeInViewport()
 })

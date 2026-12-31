@@ -26,11 +26,11 @@ export function fitPhoto(vw: number, vh: number, width: number, height: number, 
 }
 
 /** Lets the photo melt into the night where its edges are visible. */
-export function meltEdges(g: CanvasRenderingContext2D, fit: Fit, vw: number, vh: number) {
+export function meltEdges(g: CanvasRenderingContext2D, fit: Fit, vw: number, vh: number, colour = '5,6,15') {
   const soft = Math.min(fit.w, fit.h) * 0.12
   const side = (x0: number, y0: number, x1: number, y1: number, rx: number, ry: number, rw: number, rh: number) => {
     const a = g.createLinearGradient(x0, y0, x1, y1)
-    a.addColorStop(0, SKY); a.addColorStop(1, 'rgba(5,6,15,0)')
+    a.addColorStop(0, `rgb(${colour})`); a.addColorStop(1, `rgba(${colour},0)`)
     g.fillStyle = a
     g.fillRect(rx, ry, rw, rh)
   }
@@ -135,6 +135,9 @@ export class Stage {
     g.fillRect(0, 0, this.vw, this.vh)
     g.imageSmoothingQuality = 'high'
     g.drawImage(sky.background, fit.x, fit.y, fit.w, fit.h)
+    // While moved, fireworks may pass the photo's own border, so the border must melt before they are drawn.
+    const moved = this.shift.some((s) => s.x || s.y)
+    if (moved) meltEdges(g, fit, this.vw, this.vh)
     const loud = this.plays.reduce((m, p) => { const age = now - p.from, life = sky.fireworks[p.i].seconds; return age < 0 ? m : Math.max(m, Math.min(1, age / 0.12) * Math.max(0, Math.min(1, (life + LINGER * 0.8 - age) / LINGER))) }, 0)
     this.hush = loud
     g.globalCompositeOperation = 'screen'
@@ -157,10 +160,10 @@ export class Stage {
         if (kick > 0.02) { g.globalAlpha = kick; g.drawImage(p.glow, x, y, w, h) }
       }
       // While one explodes, the finished ones step back, so the eye goes to the live one.
-      g.globalAlpha = p ? still : still * (1 - 0.38 * this.hush)
+      g.globalAlpha = p ? still : still * (1 - 0.55 * this.hush)
       g.drawImage((s.x || s.y) && this.faded.get(i) || f.still, x, y, w, h)
     })
-    meltEdges(g, fit, this.vw, this.vh)
+    if (!moved) meltEdges(g, fit, this.vw, this.vh)
   }
 }
 

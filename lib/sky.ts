@@ -22,6 +22,7 @@ export interface Sky {
   soundRate: number
   wish: { text: string; at: number } | null
   soft: boolean
+  smeary?: boolean
   cutShort: boolean
   /** seconds of the steadiest part, when only that part was used */
   part: number | null
@@ -105,8 +106,9 @@ export function skyFromEngine(m: Done, sound: { pcm?: Float32Array; sampleRate?:
   return {
     width: W, height: H, seconds: m.seconds, background: rgbToCanvas(m.background, m.width, m.height, left, top, W, H), single, fireworks,
     found: m.bursts.map((b) => b.start), steadied: m.shake > 0.008,
-    distance: m.sound?.reliable ? { delay: m.sound.delay, metres: m.sound.metres } : null,
-    soundRate: SOUND_RATE, wish: null, soft: m.warning === 'ghosting', cutShort: m.cutShort, part: m.part,
+    // The engine can guess how far away the show was, but on real clips it was sometimes wrong. A wrong number is worse than none.
+    distance: null,
+    soundRate: SOUND_RATE, wish: null, soft: m.warning === 'ghosting', smeary: m.warning === 'smeary', cutShort: m.cutShort, part: m.part,
   }
 }
 
@@ -176,12 +178,19 @@ export async function packSky(sky: Sky, o: { wish?: string; forShare: boolean; s
     }
     const header: Omit<PackHeader, 'parts'> = {
       v: 1, width: sky.width, height: sky.height, seconds: sky.seconds, found: sky.found, steadied: sky.steadied, distance: sky.distance,
-      wish: o.wish ? { text: o.wish, at: crypto.getRandomValues(new Uint32Array(1))[0] % list.length } : null, soundRate: s.rate, background, preview, single, fireworks,
+      wish: o.wish ? { text: o.wish, at: hidingPlace(list) } : null, soundRate: s.rate, background, preview, single, fireworks,
     }
     const out = writePack(header, parts)
     if (!o.forShare || out.length <= MAX_PACK * 0.98) return out
   }
   throw new Error('This sky is too big to send.')
+}
+
+/** A random firework for the wish, but never one that sits low, behind the buttons. */
+function hidingPlace(list: Firework[]): number {
+  const all = list.map((_, i) => i), open = all.filter((i) => list[i].y < 0.68)
+  const from = open.length ? open : all
+  return from[crypto.getRandomValues(new Uint32Array(1))[0] % from.length]
 }
 
 function soundBytes(f: Float32Array, from: number, to: number, len: number): Uint8Array {

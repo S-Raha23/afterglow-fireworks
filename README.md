@@ -24,13 +24,12 @@ No AI makes any part of the picture. There is no login and no tracking.
 - "Spread the sky" moves fireworks apart. The page says so while it is on.
 
 ## Privacy
-Your video stays on your device. Only when you press "Send this sky" is the finished sky uploaded: the photo, the short firework clips, their sounds and your wish. Anyone with the link can open it. It is removed after 30 days, and you can take it down sooner from the page where you made it.
+Your video stays on your device. Only when you press "Send this sky" and then "Make the link" is the finished sky uploaded: the photo, the short firework clips, their sounds and your wish. Anyone with the link can open it. It is removed after 30 days. You can take it down sooner from the send window, or by opening your own link in the same browser.
 
 ## Known limits
 - Only the first 45 seconds of a video are used. If the camera drifts during that time, the best 22 seconds are used.
-- A camera that swings around, or zooms, gives a messy photo or a request to hold still.
+- A camera that swings around, or zooms, gives a messy photo with a warning, or a request to hold still.
 - In a very dense finale, neighbouring fireworks can share some light.
-- The distance ("You were about 540 metres away") appears only when the flashes and the booms clearly match. Often they do not, and then nothing is shown.
 - It has not been tested on a real iPhone. If a browser cannot open a video, the page says so.
 
 ## Run it

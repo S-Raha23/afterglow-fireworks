@@ -26,10 +26,10 @@ If the pack is too big, lower sprite quality, then replay frames, then sound len
 - The free plan includes 1 GB of storage and 10 GB of transfer a month. Past that, Vercel pauses Blob. So keep packs small.
 
 ## Say this to the sender, before uploading
-"Anyone with the link can see this sky. It disappears after 30 days." Show it only if it is true in the code.
+"Anyone with the link can see and hear this sky. It disappears after 30 days." Show it only if it is true in the code.
 
 ## If the server is missing or fails
-Say "The link couldn't be made. You can still send the video or photo." and share the saved video or photo as a file. **Never show a link that does not work.**
+Say "The link couldn't be made. You can still send the photo." and share the photo as a file. **Never show a link that does not work.**
 
 ## Must be tested
 Real upload, open in a fresh browser with no storage, play with sound, find the wish, expired or wrong id page, delete, a wish containing `<script>`, a file that is too big, and the preview image.

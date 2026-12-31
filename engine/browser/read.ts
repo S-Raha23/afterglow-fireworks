@@ -47,7 +47,7 @@ export async function* frames(track: InputVideoTrack, v: View, from: number, to:
 
 /**
  * Draws one video frame at the wanted size. Phones film in HDR, and turning HDR into ordinary colour inside a readable
- * canvas takes about 100 ms a frame. Going through a small bitmap first takes about 10.
+ * canvas can be slow. Going through a small bitmap first was faster in full runs on real clips.
  */
 async function paint(sample: VideoSample, c: OffscreenCanvasRenderingContext2D, width: number, height: number) {
   const turn = sample.rotation, side = turn === 90 || turn === 270

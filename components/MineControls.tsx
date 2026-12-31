@@ -4,11 +4,12 @@ import type { Sky } from '../lib/sky.ts'
 import { toBlob } from '../lib/sky.ts'
 import { filmType, makeFilm, saveFile } from '../lib/film.ts'
 import Living, { photoToSave, type LivingApi } from './Living.tsx'
-import SendSheet from './SendSheet.tsx'
+import SendSheet, { type Sending } from './SendSheet.tsx'
 
 const never = () => () => {}
 
-export default function MineControls({ sky, onAnother }: { sky: Sky; onAnother: () => void }) {
+export default function MineControls({ sky, trouble, onAnother }: { sky: Sky; trouble?: string; onAnother: () => void }) {
+  const [sent, setSent] = useState<Sending | null>(null)
   const [spread, setSpread] = useState(false)
   const [compare, setCompare] = useState(false)
   const [sending, setSending] = useState<LivingApi | null>(null)
@@ -20,12 +21,12 @@ export default function MineControls({ sky, onAnother }: { sky: Sky; onAnother: 
         const shown = n - api.removed.size
         return (<>
           <p className="made" data-testid="made">Made from {shown} real moment{shown === 1 ? '' : 's'} in one video.
-            {sky.part ? ` We used the best ${sky.part} seconds${sky.cutShort ? ' of the first 45' : ''}.` : sky.cutShort && ' We used the first 45 seconds.'}{sky.soft && ' The camera moved a little, so some edges may look soft.'}</p>
-          {sky.distance && <p className="fact" data-testid="distance">You were about {sky.distance.metres} metres away. <small>Light came first. The boom took {sky.distance.delay.toFixed(1)} seconds.</small></p>}
+            {sky.part ? ` We used the best ${sky.part} seconds${sky.cutShort ? ' of the first 45' : ''}.` : sky.cutShort && ' We used the first 45 seconds.'}{sky.soft && ' The camera moved a little, so some edges may look soft.'}{sky.smeary && ' The camera moved a lot, so this one may look smeared. A steadier video works better.'}</p>
+          {trouble && <p className="trouble" role="alert">{trouble}</p>}
           {spread && <p className="made">Rearranged. These fireworks really happened, but not in these spots.</p>}
           <div className="row">
-            <button className="main" onClick={() => setSending(api)}>Send this sky</button>
-            <button className="second" onClick={() => setSaving(api)}>Save</button>
+            <button className="main" onClick={() => { setSpread(false); setCompare(false); setSending(api) }}>Send this sky</button>
+            <button className="second" onClick={() => { setSpread(false); setCompare(false); setSaving(api) }}>Save</button>
           </div>
           <div className="row small">
             <button className="link" onClick={api.finale}>Finale</button>
@@ -36,7 +37,7 @@ export default function MineControls({ sky, onAnother }: { sky: Sky; onAnother: 
         </>)
       }}
     </Living>
-    {sending && <SendSheet sky={sky} removed={sending.removed} onClose={() => setSending(null)} />}
+    {sending && <SendSheet sky={sky} removed={sending.removed} before={sent} onSent={setSent} onClose={() => setSending(null)} />}
     {saving && <SaveSheet sky={sky} api={saving} onClose={() => setSaving(null)} />}
   </>)
 }
@@ -76,14 +77,14 @@ function SaveSheet({ sky, api, onClose }: { sky: Sky; api: LivingApi; onClose: (
   )
 }
 
-export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
+export function Sheet({ title, onClose, busy = false, children }: { title: string; onClose: () => void; /** while something is being sent, the sheet stays, so nobody misses the link */ busy?: boolean; children: React.ReactNode }) {
   const open = (el: HTMLDialogElement | null) => { if (el && !el.open) el.showModal() }
   return (
-    <dialog ref={open} className="sheet" aria-label={title} onClose={onClose} onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close() }}>
+    <dialog ref={open} className="sheet" aria-label={title} onClose={onClose} onCancel={(e) => { if (busy) e.preventDefault() }} onClick={(e) => { if (!busy && e.target === e.currentTarget) e.currentTarget.close() }}>
       <div className="sheet-in">
         <h2>{title}</h2>
         {children}
-        <button className="link sheet-close" onClick={(e) => e.currentTarget.closest('dialog')!.close()}>Close</button>
+        <button className="link sheet-close" disabled={busy} onClick={(e) => e.currentTarget.closest('dialog')!.close()}>Close</button>
       </div>
     </dialog>
   )

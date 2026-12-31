@@ -42,7 +42,6 @@ export default function Shared({ id, url, down }: { id: string; url: string | nu
           {({ finale }) => (<>
             <h1>{sky.wish && !wishFound ? <>One of them is hiding <span>something for you.</span></> : <>A friend sent you <span>this sky.</span></>}</h1>
             <p className="made">Made from {n} real moment{n === 1 ? '' : 's'} in one video. Touch {n === 1 ? 'it' : 'them'}.</p>
-            {sky.distance && <p className="fact">They were about {sky.distance.metres} metres away. <small>The boom took {sky.distance.delay.toFixed(1)} seconds.</small></p>}
             <div className="row">
               <button className="second" onClick={finale}>Finale</button>
               <Link className={wishFound || !sky.wish ? 'main' : 'second'} href="/">Make your own</Link>

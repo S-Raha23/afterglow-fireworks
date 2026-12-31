@@ -7,11 +7,12 @@ import { toBlob, type Sky } from '../lib/sky.ts'
 import { photoToSave } from './Living.tsx'
 import { Sheet } from './MineControls.tsx'
 
-type State = { at: 'ready' } | { at: 'sending' } | { at: 'sent'; sent: Sent; copied: boolean; wish: boolean } | { at: 'failed'; why: string } | { at: 'gone' }
+export interface Sending { at: 'sent'; sent: Sent; copied: boolean; wish: boolean }
+type State = { at: 'ready' } | { at: 'sending' } | Sending | { at: 'failed'; why: string } | { at: 'gone' }
 
-export default function SendSheet({ sky, removed, onClose }: { sky: Sky; removed: Set<number>; onClose: () => void }) {
+export default function SendSheet({ sky, removed, before, onSent, onClose }: { sky: Sky; removed: Set<number>; /** the link made earlier for this sky, so it can be copied again or taken down */ before: Sending | null; onSent: (s: Sending | null) => void; onClose: () => void }) {
   const [wish, setWish] = useState('')
-  const [state, setState] = useState<State>({ at: 'ready' })
+  const [state, setState] = useState<State>(before ? { ...before, copied: false } : { at: 'ready' })
   const [note, setNote] = useState('')
 
   const send = async () => {
@@ -24,10 +25,12 @@ export default function SendSheet({ sky, removed, onClose }: { sky: Sky; removed
       const phone = matchMedia('(pointer: coarse)').matches && !!navigator.share
       let copied = false
       if (!phone) copied = await copy(message(sent.link, hasWish))
-      setState({ at: 'sent', sent, copied, wish: hasWish })
+      const done: Sending = { at: 'sent', sent, copied, wish: hasWish }
+      setState(done)
+      onSent(done)
       if (phone) await navigator.share({ text: message(sent.link, hasWish) }).catch(() => {})
     } catch (e) {
-      setState({ at: 'failed', why: e instanceof SendProblem && e.message === 'many' ? 'That is a lot of skies at once. Try again in an hour. You can still send the photo.' : "The link couldn't be made. You can still send the video or photo." })
+      setState({ at: 'failed', why: e instanceof SendProblem && e.message === 'many' ? 'That is a lot of skies at once. Try again in an hour. You can still send the photo.' : "The link couldn't be made. You can still send the photo." })
     }
   }
   const sendPhoto = async () => {
@@ -43,14 +46,14 @@ export default function SendSheet({ sky, removed, onClose }: { sky: Sky; removed
   }
 
   return (
-    <Sheet title="Send this sky" onClose={onClose}>
+    <Sheet title="Send this sky" onClose={onClose} busy={state.at === 'sending'}>
       {(state.at === 'ready' || state.at === 'sending') && (
         <form className="stack" onSubmit={(e) => { e.preventDefault(); void send() }}>
           <label className="field"><span>Hide a wish in one firework</span>
             <input value={wish} onChange={(e) => setWish([...e.target.value].slice(0, MAX_WISH).join(''))} placeholder="Leave empty if you like" autoComplete="off" disabled={state.at === 'sending'} data-testid="wish-input" />
           </label>
           <button className="main" disabled={state.at === 'sending'}>{state.at === 'sending' ? 'Sending your sky' : 'Make the link'}</button>
-          <p className="fine">Anyone with the link can see this sky. It disappears after 30 days.</p>
+          <p className="fine">Anyone with the link can see and hear this sky. It disappears after 30 days.</p>
         </form>
       )}
       {state.at === 'sent' && (
@@ -60,7 +63,8 @@ export default function SendSheet({ sky, removed, onClose }: { sky: Sky; removed
           <button className="main" onClick={() => shareAgain(state.sent, state.wish)}>{state.copied ? 'Copy again' : 'Send it'}</button>
           <div className="row small">
             <a className="link" href={state.sent.link} target="_blank" rel="noreferrer">Open it</a>
-            <button className="link" onClick={async () => { if (await takeDown(state.sent)) setState({ at: 'gone' }); else setNote("It couldn't be taken down right now. Try again.") }}>Take this sky down</button>
+            <button className="link" onClick={async () => { if (await takeDown(state.sent)) { setState({ at: 'gone' }); onSent(null) } else setNote("It couldn't be taken down right now. Try again.") }}>Take this sky down</button>
+            <button className="link" onClick={() => { setWish(''); setNote(''); setState({ at: 'ready' }) }}>Make another link</button>
           </div>
         </div>
       )}
