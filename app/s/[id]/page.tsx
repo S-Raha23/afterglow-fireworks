@@ -1,5 +1,6 @@
 import { cache } from 'react'
 import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
 import Shared from '@/components/Shared'
 import { findSky } from '@/lib/server'
 
@@ -19,5 +20,6 @@ export default async function Page(props: PageProps<'/s/[id]'>) {
   const { id } = await props.params
   let sky: { url: string } | null = null, down = false
   try { sky = await find(id) } catch { down = true }
+  if (!sky && !down) notFound()
   return <Shared id={id} url={sky?.url ?? null} down={down} />
 }

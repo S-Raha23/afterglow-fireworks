@@ -1,0 +1,99 @@
+import { readFileSync } from 'node:fs'
+import { expect, test } from '@playwright/test'
+import { change, makeFrom, openSample, pixels, touch } from './helpers.ts'
+
+test.beforeEach(({ page }) => { page.on('pageerror', (e) => { throw e }) })
+
+test('the opening sky is ready fast, and a touched firework explodes and settles', async ({ page }) => {
+  const t0 = Date.now()
+  await openSample(page)
+  expect(Date.now() - t0).toBeLessThan(4000)
+  await page.waitForTimeout(5500) // the greeting replay has ended
+  const before = await pixels(page, 1)
+  await touch(page, 1)
+  await page.waitForTimeout(350)
+  expect(change(before, await pixels(page, 1))).toBeGreaterThan(4)
+  await page.waitForTimeout(5000)
+  expect(change(before, await pixels(page, 1))).toBeLessThan(0.5)
+})
+
+test('keyboard: Tab reaches a firework, Enter replays it, F plays the finale', async ({ page }) => {
+  await openSample(page)
+  await page.waitForTimeout(5500)
+  await page.keyboard.press('Tab')
+  const focused = page.locator('.spot:focus')
+  await expect(focused).toHaveAttribute('aria-label', /^Firework 1 of \d+, \d+ seconds in$/)
+  const before = await pixels(page, 0)
+  await page.keyboard.press('Enter')
+  await page.waitForTimeout(350)
+  expect(change(before, await pixels(page, 0))).toBeGreaterThan(2)
+  await page.waitForTimeout(5000)
+  await page.keyboard.press('f')
+  await page.waitForTimeout(500)
+  expect(change(before, await pixels(page, 0))).toBeGreaterThan(2)
+})
+
+test('watch it being made ends in the living photo, and its counts match', async ({ page }) => {
+  await openSample(page)
+  const n = await page.locator('.spot').count()
+  await page.getByRole('button', { name: 'Watch it being made' }).click()
+  await expect(page.getByText(/^Found \d+ fireworks$/)).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByText(`Keeping the ${n} that shine best`)).toBeVisible({ timeout: 10_000 })
+  await expect(page.getByTestId('living')).toBeVisible({ timeout: 25_000 })
+})
+
+for (const file of ['synthetic-show.webm', 'synthetic-handheld.webm']) {
+  test(`${file} becomes a photo with at least 5 fireworks, and nothing leaves the device`, async ({ page }) => {
+    await openSample(page)
+    const sent: string[] = []
+    page.on('request', (r) => { if (r.method() !== 'GET' || r.postData()) sent.push(r.url()) })
+    await makeFrom(page, `fixtures/${file}`)
+    expect(await page.locator('.spot').count()).toBeGreaterThanOrEqual(5)
+    await expect(page.getByTestId('distance')).toContainText('metres away')
+    expect(sent).toEqual([])
+    const [photo] = await Promise.all([page.waitForEvent('download'), (async () => { await page.getByRole('button', { name: 'Save' }).click(); await page.getByRole('button', { name: 'Save photo' }).click() })()])
+    expect(photo.suggestedFilename()).toBe('afterglow.png')
+  })
+}
+
+test('my photo: remove and bring back, before and after, spread', async ({ page }) => {
+  await openSample(page)
+  await makeFrom(page, 'fixtures/synthetic-show.webm')
+  const n = await page.locator('.spot').count()
+  await page.locator('.spot').first().focus()
+  await page.keyboard.press('Delete')
+  await expect(page.locator('.spot')).toHaveCount(n - 1)
+  await expect(page.getByTestId('made')).toContainText(`${n - 1} real moments`)
+  await page.getByRole('button', { name: 'Bring back' }).click()
+  await expect(page.locator('.spot')).toHaveCount(n)
+  await page.getByRole('button', { name: 'Before and after' }).click()
+  await expect(page.getByText('Best single moment')).toBeVisible()
+  await page.getByRole('button', { name: 'Done comparing' }).click()
+  await page.getByRole('button', { name: 'Spread the sky' }).click()
+  await expect(page.getByText('Rearranged. These fireworks really happened, but not in these spots.')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByRole('button', { name: 'Use my video' })).toBeVisible()
+})
+
+test('plain words when something is wrong', async ({ page }) => {
+  await openSample(page)
+  await page.getByTestId('file').setInputFiles({ name: 'party.mp4', mimeType: 'video/mp4', buffer: Buffer.from('this is only text, not a video at all') })
+  await expect(page.getByText("That file doesn't seem to be a video.")).toBeVisible({ timeout: 20_000 })
+  await page.getByTestId('file').setInputFiles('fixtures/short.webm')
+  await expect(page.getByText('We need at least a few seconds of sky.')).toBeVisible({ timeout: 20_000 })
+  // The same video, but naming a codec that no browser knows.
+  const strange = Buffer.from(readFileSync('fixtures/synthetic-show.mp4').toString('latin1').replaceAll('avc1', 'zzz1'), 'latin1')
+  await page.getByTestId('file').setInputFiles({ name: 'strange.mp4', mimeType: 'video/mp4', buffer: strange })
+  await expect(page.getByText(/This browser can't open that video/)).toBeVisible({ timeout: 20_000 })
+})
+
+test('fits every width without sideways scrolling', async ({ page }) => {
+  for (const [w, h] of [[360, 640], [390, 844], [768, 1024], [1440, 900]]) {
+    await page.setViewportSize({ width: w, height: h })
+    await openSample(page)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    const box = (await page.getByRole('button', { name: 'Use my video' }).boundingBox())!
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.y + box.height).toBeLessThanOrEqual(h)
+  }
+})

@@ -33,6 +33,7 @@ ctx.onmessage = async (e: MessageEvent<ToWorker>) => {
 
 async function run(job: ToWorker) {
   const input = new Input({ source: new BlobSource(job.file), formats: ALL_FORMATS })
+  if (!(await input.canRead())) return say({ type: 'problem', problem: 'no-video' })
   const track = await input.getPrimaryVideoTrack()
   if (!track) return say({ type: 'problem', problem: 'no-video' })
   if (!(await track.canDecode())) return say({ type: 'problem', problem: 'cannot-open', detail: 'codec' })
