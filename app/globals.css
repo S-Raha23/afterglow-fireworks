@@ -55,7 +55,13 @@ button { background: none; border: 0; padding: 0; cursor: pointer; touch-action:
 .link:hover { text-decoration-color: currentColor }
 .hint .link { min-height: 0; display: inline; pointer-events: auto }
 .round { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 14px; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: rgb(5 6 15 / .5); color: var(--paper) }
-@media (hover: hover) { .main:hover { background: #ffd07a } .second:hover { background: rgb(24 31 78 / .85) } }
+.home { position: fixed; z-index: 5; top: max(14px, env(safe-area-inset-top)); left: 14px; display: inline-flex; align-items: center; gap: 4px; min-height: 46px; padding: 0 18px 0 12px; border-radius: 23px; background: rgb(5 6 15 / .5); color: var(--paper); text-decoration: none }
+.original { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--night) }
+.original-foot { position: absolute; inset: auto 0 0; padding: 70px 20px max(14px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; background: linear-gradient(transparent, rgb(5 6 15 / .8)); text-shadow: 0 1px 14px var(--night) }
+.original-foot p { font: 400 clamp(24px, 2.6vw, 34px)/1.1 var(--serif), serif }
+.original-bar { width: min(80vw, 420px); height: 2px; background: rgb(244 241 234 / .25) }
+.original-bar div { height: 100%; background: var(--gold); transform: scaleX(0); transform-origin: left }
+@media (hover: hover) { .home:hover { background: rgb(24 31 78 / .85) }  .main:hover { background: #ffd07a } .second:hover { background: rgb(24 31 78 / .85) } }
 
 .making-video { mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent), linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); mask-composite: intersect; position: absolute; object-fit: fill; opacity: .6; transition: opacity 1.6s }
 .making-canvas { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: screen }
@@ -67,8 +73,8 @@ button { background: none; border: 0; padding: 0; cursor: pointer; touch-action:
 .compare { position: absolute; inset: 0; pointer-events: none }
 .compare canvas { position: absolute; inset: 0; width: 100%; height: 100% }
 .compare-line { position: absolute; top: 0; bottom: 260px; width: 2px; margin-left: -1px; background: var(--paper) }
-.compare-name { position: absolute; top: max(24px, env(safe-area-inset-top)); text-shadow: 0 0 12px #000, 0 0 4px #000; transition: opacity .3s }
-.compare-name.left { left: 20px } .compare-name.right { right: 76px }
+.compare-name { position: absolute; top: calc(max(14px, env(safe-area-inset-top)) + 62px); text-shadow: 0 0 12px #000, 0 0 4px #000; transition: opacity .3s }
+.compare-name.left { left: 20px } .compare-name.right { right: 20px }
 .compare input { position: absolute; inset: 0 0 260px; width: 100%; height: calc(100% - 260px); opacity: 0; cursor: ew-resize; pointer-events: auto; touch-action: none; margin: 0 }
 .compare:has(input:focus-visible) .compare-line { background: var(--gold); width: 4px }
 

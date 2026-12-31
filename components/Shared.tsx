@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { sentSkies, takeDown } from '../lib/share.ts'
 import { unpackSky, type Sky } from '../lib/sky.ts'
+import Home from './Home.tsx'
 import Living from './Living.tsx'
 
 const never = () => () => {}
@@ -26,9 +27,9 @@ export default function Shared({ id, url, down }: { id: string; url: string | nu
     return () => { on = false }
   }, [url])
 
-  if (state === 'loading') return <main><div className="layer waiting"><p className="center" role="status">A sky is on its way</p></div></main>
+  if (state === 'loading') return <main><Home /><div className="layer waiting"><p className="center" role="status">A sky is on its way</p></div></main>
   if (state !== 'ready' || !sky) return (
-    <main><div className="layer waiting"><div className="center">
+    <main><Home /><div className="layer waiting"><div className="center">
       <h1>{state === 'gone' ? 'This sky has faded.' : "This sky couldn't be opened."}</h1>
       <p className="made">{state === 'gone' ? 'Skies last 30 days, or until the sender takes them down. Check that the link is complete.' : 'Check your connection and try again.'}</p>
       <div className="row"><Link className="main" href="/" prefetch={false}>Make your own</Link></div>
@@ -37,10 +38,11 @@ export default function Shared({ id, url, down }: { id: string; url: string | nu
   const n = sky.fireworks.length
   return (
     <main>
+      <Home />
       <div className="layer">
         <Living sky={sky} greet onWish={() => setWishFound(true)}>
           {({ finale }) => (<>
-            {!wishFound && <h1>{sky.wish && !wishFound ? <>One of them is hiding <span>something for you.</span></> : <>A friend sent you <span>this sky.</span></>}</h1>}
+            {!wishFound && <h1>{sky.wish ? <>One of them is hiding <span>something for you.</span></> : <>A friend sent you <span>this sky.</span></>}</h1>}
             {!wishFound && <p className="made">Made from {n} real moment{n === 1 ? '' : 's'} in one video. Touch {n === 1 ? 'it' : 'them'}.</p>}
             <div className="row">
               <button className="second" onClick={finale}>Finale</button>

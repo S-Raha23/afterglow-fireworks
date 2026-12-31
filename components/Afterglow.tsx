@@ -4,11 +4,13 @@ import { AnimatePresence, motion } from 'motion/react'
 import { words } from '../lib/problems.ts'
 import { unpackSky, type Sky } from '../lib/sky.ts'
 import { useCalm } from '../lib/useCalm.ts'
+import Home from './Home.tsx'
 import Living from './Living.tsx'
 import Making from './Making.tsx'
 import MineControls, { Sheet } from './MineControls.tsx'
+import Original from './Original.tsx'
 
-type View = { at: 'sample'; again?: number } | { at: 'remaking' } | { at: 'making'; file: File } | { at: 'mine'; sky: Sky }
+type View = { at: 'sample'; again?: number } | { at: 'remaking' } | { at: 'original'; file: File } | { at: 'making'; file: File } | { at: 'mine'; sky: Sky }
 
 const credits = {
   wide: { title: 'Valdosta Fireworks finale July 4 2026', href: 'https://commons.wikimedia.org/wiki/File:Valdosta_Fireworks_finale_July_4_2026.webm' },
@@ -42,6 +44,23 @@ export default function Afterglow() {
     if (!history.state?.sky) history.pushState({ sky: true }, '')
     setView({ at: 'making', file })
   }, [])
+  // A ready video is shown whole first. People already know their own.
+  const showOriginal = useCallback((file: File) => {
+    setOurs(false); setTrouble('')
+    if (!history.state?.sky) history.pushState({ sky: true }, '')
+    setView({ at: 'original', file })
+  }, [])
+  const home = useCallback(() => {
+    setTrouble('')
+    setView({ at: 'sample' })
+    if (history.state?.sky) history.back()
+  }, [])
+  const backToMine = () => {
+    if (!mine) return
+    setTrouble('')
+    if (!history.state?.sky) history.pushState({ sky: true }, '')
+    setView({ at: 'mine', sky: mine })
+  }
   const stopMaking = useCallback((why = '') => {
     setTrouble(why)
     setView(kept.current ? { at: 'mine', sky: kept.current } : { at: 'sample' })
@@ -74,6 +93,7 @@ export default function Afterglow() {
   return (
     <main>
       <input ref={pick} type="file" accept="video/*,.mp4,.mov,.webm,.m4v,.mkv" hidden data-testid="file" onChange={(e) => { start(e.target.files?.[0]); e.target.value = '' }} />
+      {view.at !== 'sample' && <Home onHome={home} />}
       <AnimatePresence mode="popLayout">
         {view.at === 'sample' && sample && (
           <motion.div key={`sample${again ?? ''}`} className="layer" initial={{ opacity: again ? 0.99 : 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.8 }}>
@@ -84,6 +104,7 @@ export default function Afterglow() {
                 {trouble && <p className="trouble" role="alert">{trouble}</p>}
                 <div className="row"><button className="main" onClick={choose}>Use my video</button><button className="second" onClick={() => setOurs(true)}>Try one of ours</button></div>
                 <div className="row small">
+                  {mine && <button className="link" onClick={backToMine}>Back to my sky</button>}
                   <button className="link" onClick={finale}>Finale</button>
                   <button className="link" onClick={() => setView({ at: 'remaking' })}>See how it was made</button>
                 </div>
@@ -103,6 +124,11 @@ export default function Afterglow() {
             <Making from={{ sample: sample.sky, video: `/sample/${sample.name}.webm` }} calm={calm} onDone={() => setView({ at: 'sample', again: Date.now() })} onProblem={() => setView({ at: 'sample' })} onCancel={() => setView({ at: 'sample' })} />
           </motion.div>
         )}
+        {view.at === 'original' && (
+          <motion.div key="original" className="layer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
+            <OriginalFile file={view.file} onDone={start} />
+          </motion.div>
+        )}
         {view.at === 'making' && (
           <motion.div key={`making-${view.file.name}-${view.file.lastModified}`} className="layer" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
             <MakingFile file={view.file} calm={calm}
@@ -117,7 +143,7 @@ export default function Afterglow() {
           </motion.div>
         )}
       </AnimatePresence>
-      {ours && <OursSheet onClose={() => setOurs(false)} onPick={(f) => { setOurs(false); start(f) }} />}
+      {ours && <OursSheet onClose={() => setOurs(false)} onPick={showOriginal} />}
       {over && <div className="drop" aria-hidden><p>Let go of your fireworks</p></div>}
     </main>
   )
@@ -156,6 +182,11 @@ function OursSheet({ onClose, onPick }: { onClose: () => void; onPick: (f: File)
       <p className="fine">{ready.map((v, i) => <span key={v.file}>{i > 0 && ' and '}<a href={v.credit.href} target="_blank" rel="noreferrer">{v.credit.title}</a></span>)} by Michael Rivera, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>, edited.</p>
     </Sheet>
   )
+}
+
+function OriginalFile({ file, onDone }: { file: File; onDone: (f: File) => void }) {
+  const done = useRef(false)
+  return <Original file={file} onDone={() => { if (!done.current) { done.current = true; onDone(file) } }} />
 }
 
 function MakingFile({ file, calm, onDone, onProblem, onCancel }: { file: File; calm: boolean; onDone: (s: Sky) => void; onProblem: (p: keyof typeof words) => void; onCancel: () => void }) {
