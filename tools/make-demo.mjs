@@ -68,7 +68,7 @@ async function studio(name) {
 }
 const glide = async (page, x, y) => { await page.mouse.move(x, y, { steps: 24 }) }
 const press = async (page, name) => { const b = await page.getByRole('button', { name, exact: true }).boundingBox(); await glide(page, b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(90); await page.mouse.up() }
-const spots = (page) => page.evaluate(() => [...document.querySelectorAll('.spot')].map((s) => ({ i: +s.dataset.spot, x: parseFloat(s.style.left), y: parseFloat(s.style.top) })).filter((s) => s.y > 60 && s.y < 560))
+const spots = (page) => page.evaluate(() => [...document.querySelectorAll('.spot')].map((s) => ({ i: +s.dataset.spot, x: parseFloat(s.style.left), y: parseFloat(s.style.top) })).filter((s) => s.y > 30 && s.y < 640))
 
 const me = await studio('me')
 const { page } = me
