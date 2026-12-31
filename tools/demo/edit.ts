@@ -12,7 +12,7 @@ const W = 1600, H = 1000, PIC = 900
 const get = async (u: string) => (await fetch(u)).blob()
 
 async function makeDemo({ clip, reels, shots }: { clip: string; reels: Record<string, Reel>; shots: Shot[] }) {
-  for (const [family, file] of [['Serif', 'serif'], ['Sans', 'sans']]) document.fonts.add(await new FontFace(family, `url(/f/work/demo/${file}.woff2)`).load())
+  for (const [family, file] of [['Sky Serif', 'serif'], ['Sky Sans', 'sans']]) document.fonts.add(await new FontFace(family, `url(/f/work/demo/${file}.woff2)`).load())
   const canvas = new OffscreenCanvas(W, H), g = canvas.getContext('2d', { alpha: false })!
   const output = new Output({ format: new WebMOutputFormat(), target: new BufferTarget() })
   const video = new CanvasSource(canvas, { codec: 'vp9', bitrate: 3_200_000, keyFrameInterval: 4 })
@@ -35,7 +35,7 @@ async function makeDemo({ clip, reels, shots }: { clip: string; reels: Record<st
   }
   const night = () => { g.fillStyle = '#05060f'; g.fillRect(0, 0, W, H) }
   const words = (text: string, a: number) => {
-    g.globalAlpha = a; g.fillStyle = '#f4f1ea'; g.font = '40px Serif'; g.textAlign = 'center'; g.textBaseline = 'middle'
+    g.globalAlpha = a; g.fillStyle = '#f4f1ea'; g.font = '40px "Sky Serif"'; g.textAlign = 'center'; g.textBaseline = 'middle'
     g.fillText(text, W / 2, PIC + 50); g.globalAlpha = 1
   }
   let n = 0, start = 0
@@ -61,8 +61,8 @@ async function makeDemo({ clip, reels, shots }: { clip: string; reels: Record<st
       if (s.sound && reel.sound) lay(await new AudioContext().decodeAudioData(await (await get('/f/' + reel.sound)).arrayBuffer()), start, s.from - reel.soundAt, time)
     } else for (let k = 0; k < count; k++) {
       night(); g.globalAlpha = ease(k); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#f4f1ea'
-      s.lines.forEach((l, i) => { g.font = `${i ? 54 : 120}px Serif`; g.fillText(l, W / 2, 380 + i * 110) })
-      g.font = '26px Sans'; g.fillStyle = 'rgb(244 241 234 / .74)'
+      s.lines.forEach((l, i) => { g.font = `${i ? 54 : 120}px "Sky Serif"`; g.fillText(l, W / 2, 380 + i * 110) })
+      g.font = '26px "Sky Sans"'; g.fillStyle = 'rgb(244 241 234 / .74)'
       s.small.forEach((l, i) => g.fillText(l, W / 2, 660 + i * 42))
       g.globalAlpha = 1
       await video.add(n++ / 30, 1 / 30)
