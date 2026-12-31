@@ -2,7 +2,7 @@
 * { box-sizing: border-box; margin: 0 }
 html, body { height: 100%; background: var(--night); color: var(--paper); overscroll-behavior: none }
 body { font: 400 16px/1.45 var(--sans), system-ui, sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden }
-main, .layer, .living, .making { position: fixed; inset: 0; overflow: hidden }
+main, .layer, .living, .making { position: fixed; inset: 0; overflow: hidden; overflow: clip }
 [hidden] { display: none !important }
 h1, h2 { font-family: var(--serif), serif; font-weight: 400; letter-spacing: -.012em; text-wrap: balance }
 h1 { font-size: clamp(30px, 3.5vw, 50px); line-height: 1.06 }

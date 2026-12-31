@@ -53,6 +53,8 @@ export class Stage {
   private vw = 0
   private vh = 0
   private hush = 0
+  /** For fireworks that the video itself cut off: a copy whose cut side fades, used only while moved. */
+  private faded = new Map<number, HTMLCanvasElement>()
   fit: Fit = { x: 0, y: 0, w: 1, h: 1 }
   hidden = new Set<number>()
   private moved: { from: { x: number; y: number }[]; to: { x: number; y: number }[]; at: number; time: number } | null = null
@@ -104,6 +106,7 @@ export class Stage {
   get busy() { return this.plays.length > 0 }
   spread(on: boolean, calm: boolean) {
     const list = this.sky.fireworks
+    if (on && !this.faded.size) list.forEach((f, i) => { const c = fadeCuts(f); if (c) this.faded.set(i, c) })
     const to = on ? spreadOut(this.sky) : list.map(() => ({ x: 0, y: 0 }))
     this.moved = { from: this.shift.map((s) => ({ ...s })), to, at: performance.now() / 1000, time: calm ? 0.01 : 1.4 }
     this.wake()
@@ -155,10 +158,32 @@ export class Stage {
       }
       // While one explodes, the finished ones step back, so the eye goes to the live one.
       g.globalAlpha = p ? still : still * (1 - 0.38 * this.hush)
-      g.drawImage(f.still, x, y, w, h)
+      g.drawImage((s.x || s.y) && this.faded.get(i) || f.still, x, y, w, h)
     })
     meltEdges(g, fit, this.vw, this.vh)
   }
+}
+
+/** Null when the whole firework was inside the video. */
+function fadeCuts(f: Firework): HTMLCanvasElement | null {
+  const near = 0.004, b = f.box
+  const cut = { left: b.x < near, top: b.y < near, right: b.x + b.w > 1 - near, bottom: b.y + b.h > 1 - near }
+  if (!cut.left && !cut.top && !cut.right && !cut.bottom) return null
+  const c = document.createElement('canvas')
+  const w = (c.width = f.still.width), h = (c.height = f.still.height), soft = Math.min(w, h) * 0.22
+  const g = c.getContext('2d')!
+  g.drawImage(f.still, 0, 0)
+  const shade = (x0: number, y0: number, x1: number, y1: number) => {
+    const a = g.createLinearGradient(x0, y0, x1, y1)
+    a.addColorStop(0, '#000'); a.addColorStop(1, 'rgba(0,0,0,0)')
+    g.fillStyle = a
+    g.fillRect(0, 0, w, h)
+  }
+  if (cut.left) shade(0, 0, soft, 0)
+  if (cut.right) shade(w, 0, w - soft, 0)
+  if (cut.top) shade(0, 0, 0, soft)
+  if (cut.bottom) shade(0, h, 0, h - soft)
+  return c
 }
 
 /** Plays the real frames, keeping earlier light glowing so the trails grow again. */

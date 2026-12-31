@@ -27,6 +27,9 @@ test('keyboard: Tab reaches a firework, Enter replays it, F plays the finale', a
   await page.keyboard.press('Enter')
   await page.waitForTimeout(350)
   expect(change(before, await pixels(page, 0))).toBeGreaterThan(2)
+  // Reaching every firework by keyboard must never slide the photo.
+  for (const spot of await page.locator('.spot').all()) await spot.focus()
+  expect(await page.getByTestId('living').evaluate((e) => e.scrollTop + e.scrollLeft)).toBe(0)
   await page.waitForTimeout(5000)
   await page.keyboard.press('f')
   await page.waitForTimeout(500)
